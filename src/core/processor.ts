@@ -79,9 +79,10 @@ export class Processor {
     this.fed = this.settled = from
     this.on.segs(this.segs)
     // speech appears first; Chinese, Japanese and Korean text is translated as soon as the larger model is ready
-    // with less than 12 GB of memory the large Urdu translator starts only after the speech models have gone
-    const mem = (globalThis as any).mmaiDesktop?.memoryGB ?? 16
-    if (wantsMt) { this.loading = plus && mem < 11.5 ? new Promise(ok => { this.startLlm = () => { this.startLlm = null; ok(loadLlm(llmId, threads)) } }) : loadLlm(llmId, threads); this.loading.catch(() => {}) }
+    // The large Urdu translator beside the speech models can freeze the screen for many seconds and needs over 7 GB.
+    // Only a strong computer runs both during the meeting; on others it starts after the recording, when the speech models have gone.
+    const strong = ((globalThis as any).mmaiDesktop?.memoryGB ?? 0) >= 14 && (navigator.hardwareConcurrency || 4) >= 12
+    if (wantsMt) { this.loading = plus && !strong ? new Promise(ok => { this.startLlm = () => { this.startLlm = null; ok(loadLlm(llmId, threads)) } }) : loadLlm(llmId, threads); this.loading.catch(() => {}) }
   }
   private loading: Promise<Generate> | null = null
   private startLlm: (() => void) | null = null

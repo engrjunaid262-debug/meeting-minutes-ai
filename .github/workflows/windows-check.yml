@@ -50,8 +50,10 @@ jobs:
             while (await p.locator('.note').count()) { if (await p.locator('.note .err').count()) throw new Error(await p.locator('.note .err').innerText()); if (Date.now() - u > 12e5) throw new Error('Urdu setup took too long'); await p.waitForTimeout(2000) }
             console.log('Urdu set installed in', Math.round((Date.now() - u) / 1000), 's; memory', await p.evaluate(() => window.mmaiDesktop.memoryGB), 'GB')
             await p.fill('input[name=title]', 'Windows check'); await p.getByText('Save and go to recording').click()
-            await p.getByText('Start Recording').click(); for (let i = 0; i < 4; i++) { await p.waitForTimeout(4500); await look() } console.log('recording time', await p.locator('.clock').innerText())
-            await p.getByRole('button', { name: 'Stop', exact: true }).click().catch(async e => { await look(); throw e }); await p.getByRole('button', { name: 'Stop recording' }).click(); await p.waitForTimeout(2000); const w = Date.now()
+            await p.getByText('Start Recording').click(); await p.evaluate(() => { let t = performance.now(); window.slow = 0; setInterval(() => { const n = performance.now(); window.slow = Math.max(window.slow, n - t); t = n }, 100) })
+            for (let i = 0; i < 4; i++) { await p.waitForTimeout(4500); await look() }
+            const slow = Math.round(await p.evaluate(() => window.slow)); console.log('longest screen freeze while recording:', slow, 'ms'); if (slow > 5000) throw new Error('the screen froze'); console.log('recording time', await p.locator('.clock').innerText())
+            await p.getByRole('button', { name: 'Stop', exact: true }).click().catch(async e => { await look(); throw e }); await p.getByRole('button', { name: 'Stop recording' }).click(); const w = Date.now(); await p.waitForSelector('.stages', { timeout: 30000 }).catch(() => console.log('no progress screen seen'))
             for (let i = 0; i < 600 && await p.locator('.stages').count(); i++) await p.waitForTimeout(1000)
             console.log('processing took', Math.round((Date.now() - w) / 1000), 's:', (await p.locator('main').innerText()).slice(0, 400))
             const m = p.url().split('#')[1]; await p.evaluate(h => { location.hash = h }, m + '/transcript'); await p.waitForTimeout(3000); const tr = await p.locator('main').innerText(); console.log(tr)

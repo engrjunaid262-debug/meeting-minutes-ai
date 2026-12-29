@@ -81,11 +81,15 @@ export function urduHints(text: string, glossary = '') {
 /** Translates recognised Urdu with a second, rough English version of the same speech as support. */
 export async function translateUrdu(gen: Generate, text: string, rough = '', glossary = ''): Promise<{ text: string; problems: string[] }> {
   text = text.replace(/ساتھ (?=فیصد|دن|بجے|ٹن|لاکھ|کروڑ|ہزار|سو )/g, 'سات ')            // "with" and "seven" sound the same
+  // so do "then" and "two": before "weeks" or "lakh" it is nearly always two, but a person should listen
+  const two = text.replace(/(^| )تو (?=ہفتوں|دنوں|مہینوں|گھنٹوں|لاکھ|کروڑ|ہزار)/g, '$1دو '), guessed = two !== text
+  text = two
   const h = urduHints(text, glossary), out = clean((await gen(URDU, `${h.length ? `Words: ${h.join(', ')}\n` : ''}Urdu: ${text}${rough ? `\nRough English from another system: ${rough}` : ''}`, Math.min(400, 40 + text.length))).trim().split('\n')[0])
   const have = numbersIn(out), miss = new Set<number>(), problems: string[] = []
   const near = (v: number) => [1, 100, 1e3, 1e5, 1e6, 1e7].some(k => have.has(v * k)) || (v % 10 === 0 && have.has(v / 10)) || have.has(v + 12)
   for (const w of text.split(' ')) { const v = ALSO_WORDS.has(w) ? undefined : URDU_NUMBERS.get(w); if (v !== undefined && !near(v)) miss.add(v) }
   for (const v of numbersIn(rough)) if (!have.has(v) && v > 1) miss.add(v)
+  if (guessed) problems.push('Check the number 2 against the recording')
   if (miss.size) problems.push(`Check the number ${[...miss].slice(0, 3).join(', ')} against the recording`)
   if (bad(out)) return { text: rough || out, problems: [...problems, 'Translation needs checking'] }
   return { text: out, problems }

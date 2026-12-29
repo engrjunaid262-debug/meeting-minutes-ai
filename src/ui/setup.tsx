@@ -109,6 +109,7 @@ export function Record({ id }: { id: string }) {
       {!m.audio.samples && <label class="btn">Use an existing audio file<input type="file" accept="audio/*,video/mp4" hidden onChange={async e => { const f = e.currentTarget.files?.[0]; if (!f) return; try { toast('Reading the audio file'); await importAudio(s, id, f); go(`meeting/${id}`); void live.process(s, id) } catch (x: any) { toast(x.message, true) } }} /></label>}</Card>}
     {mine && <Card title="Live English transcript" right={L.info?.threads === 1 ? <Tag k="warn">Slow mode</Tag> : null}>
       {L.engine && <p class="sub"><span class="spin" /> {L.engine}. Recording is already running.</p>}{L.engineError && <Note kind="warn">{L.engineError} Recording continues, and the transcript can be made afterwards.</Note>}
+      {L.segs.some(x => x.rough && !x.text) && <p class="sub">Urdu is shown here as a quick draft. The better translation is made after you stop.</p>}
       <div class="livebox" ref={box} aria-live="off">{L.segs.slice(-60).map(x => <div key={x.id} class={`seg ${x.uncertain ? 'unsure' : ''}`}><span class="sub">{clock(x.start)}</span><div><div class="sp">{speakerLabel(m, x.spk)} <Tag>{langName(x.lang)}</Tag></div><div class="tx">{x.text || x.rough || 'Translating…'}</div></div></div>)}{!L.segs.length && !L.engine && !L.engineError && <p class="sub">{liveText ? 'Text appears a few seconds after people speak.' : 'The live transcript is off. The full transcript is made after the meeting.'}</p>}</div></Card>}
   </div></div>
 }

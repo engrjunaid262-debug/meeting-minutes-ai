@@ -22,6 +22,11 @@ describe('Urdu', () => {
     expect((await translateUrdu(async () => 'We have 2 tons of steel left.', 'دو ٹن سٹیل باقی ہے', 'We have only 200 tons')).problems[0]).toMatch(/200/)
     expect((await translateUrdu(async () => 'The budget is 1400 degrees.', 'چودہ سو ڈگری')).problems).toEqual([])
   })
+  it('hears two before weeks, and asks for a check', async () => {
+    let asked = ''
+    const r = await translateUrdu(async (_s, u) => { asked = u; return 'We will complete this work in two weeks.' }, 'ہم یہ کام تو ہفتوں میں مکمل کریں گے')
+    expect(asked).toContain('دو ہفتوں'); expect(asked).toContain('دو = 2'); expect(r.problems).toEqual(['Check the number 2 against the recording'])
+  })
   it('uses the person\'s own words', () => expect(urduHints('یہ قدری والا ہے', 'قدری = Qadri')).toContain('قدری = Qadri'))
 })
 
