@@ -584,5 +584,11 @@
     }
    ]
   }
+ ],
+ "hosted": [
+  "speakers",
+  "sense",
+  "whisper-base",
+  "notes-compact"
  ]
 }
