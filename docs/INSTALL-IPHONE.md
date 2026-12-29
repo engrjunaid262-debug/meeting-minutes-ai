@@ -4,11 +4,11 @@ An iPhone cannot install an app from a file sent on WhatsApp. Apple allows two r
 
 ## A. Home Screen app (works without an Apple developer account)
 
-This needs the app on an HTTPS address first. See HOSTING.md. iOS 16.4 or newer is required.
+Address: https://engrjunaid262-debug.github.io/meeting-minutes-ai/ (iOS 16.4 or newer, about 2 GB free).
 
 1. Send the HTTPS link by WhatsApp or email.
 2. Open it in **Safari**. From WhatsApp, tap the link, then the Safari icon.
-3. Tap **Share**, then **Add to Home Screen**, then **Add**.
+3. Tap **Share** (on newer iPhones first tap the three dots), then **Add to Home Screen**. If you see **Open as Web App**, keep it on. Tap **Add**.
 4. Open **Minutes AI** from the Home Screen. Create the account there, because the Home Screen app has its own storage, separate from Safari.
 5. Go to **More**, **Language & AI Models**. Lightweight is chosen for phones. Stay on Wi-Fi and press **Install for these languages** (about 0.7 GB for English and Chinese). Keep the screen on until it says **Ready for offline use**.
 6. Switch on Airplane Mode and make a one-minute test recording.
