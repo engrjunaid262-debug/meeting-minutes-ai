@@ -1,0 +1,588 @@
+{
+ "version": "1",
+ "packs": [
+  {
+   "id": "speakers",
+   "name": "Voice activity and speaker labels",
+   "version": "1",
+   "purpose": "Finds speech, speaker changes and who is speaking",
+   "license": "MIT (pyannote segmentation 3.0), Apache-2.0 (3D-Speaker CAM++)",
+   "source": "github.com/k2-fsa/sherpa-onnx",
+   "size": 34274078,
+   "files": [
+    {
+     "name": "segmentation.onnx",
+     "size": 5992913,
+     "parts": [
+      {
+       "f": "speakers/speakers.segmentation.onnx.00.bin",
+       "size": 5992913,
+       "sha256": "220ad67ca923bef2fa91f2390c786097bf305bceb5e261d4af67b38e938e1079"
+      }
+     ]
+    },
+    {
+     "name": "voiceprint.onnx",
+     "size": 28281165,
+     "parts": [
+      {
+       "f": "speakers/speakers.voiceprint.onnx.00.bin",
+       "size": 28281165,
+       "sha256": "53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sense",
+   "name": "SenseVoice Small",
+   "version": "2024-07-17",
+   "purpose": "Speech recognition for English, Chinese, Japanese and Korean",
+   "license": "FunASR Model License 1.1",
+   "source": "github.com/FunAudioLLM/SenseVoice",
+   "size": 239561966,
+   "files": [
+    {
+     "name": "model.onnx",
+     "size": 239233841,
+     "parts": [
+      {
+       "f": "sense/sense.model.onnx.00.bin",
+       "size": 45000000,
+       "sha256": "ae1e953329c0d33739cad5e2a3591585ccebe9dbe7e8385bc7e4e75a07462071"
+      },
+      {
+       "f": "sense/sense.model.onnx.01.bin",
+       "size": 45000000,
+       "sha256": "f4fbc1b818539b80ce510784b391332a7c8a1f978e93719ac7686f545d9ddbd9"
+      },
+      {
+       "f": "sense/sense.model.onnx.02.bin",
+       "size": 45000000,
+       "sha256": "61cf93c03af814d7aaf8577d30ca1230824512283fc24b8fe3fa48895b945414"
+      },
+      {
+       "f": "sense/sense.model.onnx.03.bin",
+       "size": 45000000,
+       "sha256": "4f491bcaf78a0e335b343bd9dd9ba7b09ddaba6655dfc3946de48afc702b5773"
+      },
+      {
+       "f": "sense/sense.model.onnx.04.bin",
+       "size": 45000000,
+       "sha256": "31751dccd2cc91323f8bf7156c9bf7e25535e2c4a44f5bfdd2744b41ff70968f"
+      },
+      {
+       "f": "sense/sense.model.onnx.05.bin",
+       "size": 14233841,
+       "sha256": "31149ac68ca4a3f905ee473c5885401d67b04ca4487357f919d1563fc1783ec8"
+      }
+     ]
+    },
+    {
+     "name": "tokens.txt",
+     "size": 315894,
+     "parts": [
+      {
+       "f": "sense/sense.tokens.txt.00.bin",
+       "size": 315894,
+       "sha256": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
+      }
+     ]
+    },
+    {
+     "name": "cmvn.json",
+     "size": 12231,
+     "parts": [
+      {
+       "f": "sense/sense.cmvn.json.00.bin",
+       "size": 12231,
+       "sha256": "99393f559e4bf34f71901d4aec01f45c6f15e56e8d660cf61a28de0d2a4e276d"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "whisper-base",
+   "name": "Whisper Base",
+   "version": "1",
+   "purpose": "Speech recognition and English translation for all other languages",
+   "license": "MIT (OpenAI Whisper)",
+   "source": "github.com/openai/whisper",
+   "size": 160465514,
+   "files": [
+    {
+     "name": "encoder.onnx",
+     "size": 29120534,
+     "parts": [
+      {
+       "f": "whisper-base/whisper-base.encoder.onnx.00.bin",
+       "size": 29120534,
+       "sha256": "0b8fb1304b6109976038efff5ace81720e00386f3ff6b54ee8c75291ca0a1e11"
+      }
+     ]
+    },
+    {
+     "name": "decoder.onnx",
+     "size": 130528250,
+     "parts": [
+      {
+       "f": "whisper-base/whisper-base.decoder.onnx.00.bin",
+       "size": 45000000,
+       "sha256": "779f9bd328c27b093ceeb26450d100ba67767cd019aeb57a836c44be016dc297"
+      },
+      {
+       "f": "whisper-base/whisper-base.decoder.onnx.01.bin",
+       "size": 45000000,
+       "sha256": "d5991390be5f938c3af191a9fc37abc3ecfa22f388044871091d4fcda77a83ff"
+      },
+      {
+       "f": "whisper-base/whisper-base.decoder.onnx.02.bin",
+       "size": 40528250,
+       "sha256": "52becfd06bc9f8913d69698e641bf093ac9ab2e151c72440d396b131efaff8d7"
+      }
+     ]
+    },
+    {
+     "name": "tokens.txt",
+     "size": 816730,
+     "parts": [
+      {
+       "f": "whisper-base/whisper-base.tokens.txt.00.bin",
+       "size": 816730,
+       "sha256": "b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "whisper-small",
+   "name": "Whisper Small",
+   "version": "1",
+   "purpose": "Speech recognition and English translation for all other languages",
+   "license": "MIT (OpenAI Whisper)",
+   "source": "github.com/openai/whisper",
+   "size": 375195249,
+   "files": [
+    {
+     "name": "encoder.onnx",
+     "size": 112442483,
+     "parts": [
+      {
+       "f": "whisper-small/whisper-small.encoder.onnx.00.bin",
+       "size": 45000000,
+       "sha256": "18c7478a82330a8216ad7ecc32b550a38dcec909a382b313053db595ce0df81e"
+      },
+      {
+       "f": "whisper-small/whisper-small.encoder.onnx.01.bin",
+       "size": 45000000,
+       "sha256": "76dbecee46502b70d7276fc742b11a4b964973217cf8dff9504ae692ea833ba6"
+      },
+      {
+       "f": "whisper-small/whisper-small.encoder.onnx.02.bin",
+       "size": 22442483,
+       "sha256": "88cf8afadeeafd01e797098a186bce80e0f7aca1b8c63f258ff33f6582cede08"
+      }
+     ]
+    },
+    {
+     "name": "decoder.onnx",
+     "size": 261936036,
+     "parts": [
+      {
+       "f": "whisper-small/whisper-small.decoder.onnx.00.bin",
+       "size": 45000000,
+       "sha256": "fa6adb7fc80471d306ad749971ea7f39fdb78820599f780e945949f7979abd00"
+      },
+      {
+       "f": "whisper-small/whisper-small.decoder.onnx.01.bin",
+       "size": 45000000,
+       "sha256": "872ebad6a8d39dd4c8d790e29bb4b23824fe84da002186099071d4ecd656927e"
+      },
+      {
+       "f": "whisper-small/whisper-small.decoder.onnx.02.bin",
+       "size": 45000000,
+       "sha256": "84f2aea01775d25f739d7bd7869bb28788c31cf97898263922c4775e21809d65"
+      },
+      {
+       "f": "whisper-small/whisper-small.decoder.onnx.03.bin",
+       "size": 45000000,
+       "sha256": "bb0c511b3b51306ae7a36193a8e96c079e58407632877f3ccc9a0696a70f37cf"
+      },
+      {
+       "f": "whisper-small/whisper-small.decoder.onnx.04.bin",
+       "size": 45000000,
+       "sha256": "79d53ffd4e2df3ab6e33e5bbde8cde5caaaf99709b270e8a15c9b49ea2940599"
+      },
+      {
+       "f": "whisper-small/whisper-small.decoder.onnx.05.bin",
+       "size": 36936036,
+       "sha256": "e8777488e191a96cf6e3fb229db47f72bf380049fbe423667046f8b85c83c65d"
+      }
+     ]
+    },
+    {
+     "name": "tokens.txt",
+     "size": 816730,
+     "parts": [
+      {
+       "f": "whisper-small/whisper-small.tokens.txt.00.bin",
+       "size": 816730,
+       "sha256": "b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "whisper-medium",
+   "name": "Whisper Medium",
+   "version": "1",
+   "purpose": "Speech recognition and English translation for all other languages",
+   "license": "MIT (OpenAI Whisper)",
+   "source": "github.com/openai/whisper",
+   "size": 945487547,
+   "files": [
+    {
+     "name": "encoder.onnx",
+     "size": 374196283,
+     "parts": [
+      {
+       "f": "whisper-medium/whisper-medium.encoder.onnx.00.bin",
+       "size": 45000000,
+       "sha256": "fd01aeb38575ce7ef7dd1fe8a9fb3ae4587f916d06c18503713bca2f71baeb4d"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.encoder.onnx.01.bin",
+       "size": 45000000,
+       "sha256": "a7629469450c3e734d3de6c7bd03b4ee451f5a14d03d3e80a66a88fc16273ab2"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.encoder.onnx.02.bin",
+       "size": 45000000,
+       "sha256": "1f69307243033db8a0f4dbaa728232208d6e51bd93e5352b4016eb6e3d79fb57"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.encoder.onnx.03.bin",
+       "size": 45000000,
+       "sha256": "ee1d65466a8df3ae160b69406c5fe80acc42d6c927a676942851d93acd20ab3c"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.encoder.onnx.04.bin",
+       "size": 45000000,
+       "sha256": "2b778225cc31990474428fa42de1b6c4cade422e80eca52e103bea8ebbdb1205"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.encoder.onnx.05.bin",
+       "size": 45000000,
+       "sha256": "008d9889cbd5dbbc18056938fbd99816ce9113bdfb2e2b8146b9f2e050aa6b08"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.encoder.onnx.06.bin",
+       "size": 45000000,
+       "sha256": "610eb562ebc20a9136966dca9bc822c1a84d4df7760aad012cbf86299158da29"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.encoder.onnx.07.bin",
+       "size": 45000000,
+       "sha256": "c5e73099abb5da6d96435e9cb390bec5af5f43235049e86a66d149e49129ba3b"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.encoder.onnx.08.bin",
+       "size": 14196283,
+       "sha256": "6dd62000cf3e597a8c9cb2f9a6575de64388cdf1e8263b40c853fb80549bb689"
+      }
+     ]
+    },
+    {
+     "name": "decoder.onnx",
+     "size": 570474534,
+     "parts": [
+      {
+       "f": "whisper-medium/whisper-medium.decoder.onnx.00.bin",
+       "size": 45000000,
+       "sha256": "ce2b5b17b423bd669fa6ed2dc2b741a05a1f78562124d4354c751489c16de915"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.decoder.onnx.01.bin",
+       "size": 45000000,
+       "sha256": "25a3144e17636a8729794b6f975234361b29f677ae0f09b9fcc22ca2003fe596"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.decoder.onnx.02.bin",
+       "size": 45000000,
+       "sha256": "2b7876f4480257bb832c59b69d1ac6c9941d1759c27597c2e5574ed23e6d794d"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.decoder.onnx.03.bin",
+       "size": 45000000,
+       "sha256": "fd64b38050072cb6b8037bb501f49f9a6755571e1245a7108bf9561695474c7f"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.decoder.onnx.04.bin",
+       "size": 45000000,
+       "sha256": "532e320043982a0a86864d47746af905991ef84b879ee023ff71ab3a9c8c566c"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.decoder.onnx.05.bin",
+       "size": 45000000,
+       "sha256": "57192ff084bb78d4780a328f9c31279e6ada029298a571afc1f1eb8bf9e6553b"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.decoder.onnx.06.bin",
+       "size": 45000000,
+       "sha256": "00376e2d1f77d220eefefea2cec537f8bdc6d899a10c4376a3dc2c4962a485d8"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.decoder.onnx.07.bin",
+       "size": 45000000,
+       "sha256": "e5332dbb989f9c6ccccaf0c4dbb157ec44d3715b795cd8eb558b216c6824e5b5"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.decoder.onnx.08.bin",
+       "size": 45000000,
+       "sha256": "181f647698970a0b36a23e2d23a5ef961e7ab1ce9fecc25057cc73f19b5965dc"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.decoder.onnx.09.bin",
+       "size": 45000000,
+       "sha256": "fa3005c4bf5c980490beb0e81d367b6491ea483cd221c964ce5edc49af847be7"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.decoder.onnx.10.bin",
+       "size": 45000000,
+       "sha256": "17e8717114e4a92afc207ed794693ddba5bab293805badd0b75394c90eb9e1d5"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.decoder.onnx.11.bin",
+       "size": 45000000,
+       "sha256": "ea39b7d9bc521dc21c702947671884bb24cd2f9738625e1d8a47fd9b9fa815e6"
+      },
+      {
+       "f": "whisper-medium/whisper-medium.decoder.onnx.12.bin",
+       "size": 30474534,
+       "sha256": "d5eed857070a508f0fb466f087d86e9b8c99b393b549c639b615c5076aed623a"
+      }
+     ]
+    },
+    {
+     "name": "tokens.txt",
+     "size": 816730,
+     "parts": [
+      {
+       "f": "whisper-medium/whisper-medium.tokens.txt.00.bin",
+       "size": 816730,
+       "sha256": "b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "notes-compact",
+   "name": "Qwen3 0.6B",
+   "version": "q4",
+   "purpose": "Translates Chinese, Japanese and Korean (compact)",
+   "license": "Apache-2.0",
+   "source": "github.com/QwenLM/Qwen3",
+   "size": 396705472,
+   "files": [
+    {
+     "name": "model.gguf",
+     "size": 396705472,
+     "parts": [
+      {
+       "f": "notes-compact/notes-compact.model.gguf.00.bin",
+       "size": 45000000,
+       "sha256": "a2624a33fb4a7526a60058bb6bf8e3556ddbcae4f3905476974829e664f58a64"
+      },
+      {
+       "f": "notes-compact/notes-compact.model.gguf.01.bin",
+       "size": 45000000,
+       "sha256": "ebd6e64b93e1fc5956e5b78877e3e8eb45ad1c332928e4d420fc7f798dce6776"
+      },
+      {
+       "f": "notes-compact/notes-compact.model.gguf.02.bin",
+       "size": 45000000,
+       "sha256": "708f21310978c6220568f5db621a9e30dff9b3921d3a018eb570bfbab8af6550"
+      },
+      {
+       "f": "notes-compact/notes-compact.model.gguf.03.bin",
+       "size": 45000000,
+       "sha256": "3041a38bd686342dbe014cb0d782e9d4640fe9821c3cdd41ca21f9b4a424ebd4"
+      },
+      {
+       "f": "notes-compact/notes-compact.model.gguf.04.bin",
+       "size": 45000000,
+       "sha256": "33d452d3e5ec0ef42b9473a94f410eec058da367daa0b1bc8cb59bc047f6b775"
+      },
+      {
+       "f": "notes-compact/notes-compact.model.gguf.05.bin",
+       "size": 45000000,
+       "sha256": "9f085b90c8abb2be7aa6580d18929c8cd9164a55a11a3cb9bd6515fdd937e333"
+      },
+      {
+       "f": "notes-compact/notes-compact.model.gguf.06.bin",
+       "size": 45000000,
+       "sha256": "ff36f13233a036023a338cabc42c41d91252c9241f6c56f21f08db778b2585ec"
+      },
+      {
+       "f": "notes-compact/notes-compact.model.gguf.07.bin",
+       "size": 45000000,
+       "sha256": "393d83ef6d530b3ab327b0d1b1748a25ec2ea6afdd96fd1946a86ab25845356f"
+      },
+      {
+       "f": "notes-compact/notes-compact.model.gguf.08.bin",
+       "size": 36705472,
+       "sha256": "89d83ebcb82ac9b2e540aaec5ffb8f8e32c5f6190de34c045b7a95aae1b117c6"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "notes-standard",
+   "name": "Qwen3 1.7B",
+   "version": "q4",
+   "purpose": "Translates Chinese, Japanese and Korean, and writes summaries (standard)",
+   "license": "Apache-2.0",
+   "source": "github.com/QwenLM/Qwen3",
+   "size": 1107409472,
+   "files": [
+    {
+     "name": "model.gguf",
+     "size": 1107409472,
+     "parts": [
+      {
+       "f": "notes-standard/notes-standard.model.gguf.00.bin",
+       "size": 45000000,
+       "sha256": "d477c4b61417e9b0c4c21d53428b06a41b946aee35570c40e36041f24f10145d"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.01.bin",
+       "size": 45000000,
+       "sha256": "eccf18ee85b595af055d0717b5000ef377d7de05dedb0d3520e9da07084e2d7b"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.02.bin",
+       "size": 45000000,
+       "sha256": "b8f37f0d371d31170e347a794319768b32f9e58b1bcff69473cdf77c161343fd"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.03.bin",
+       "size": 45000000,
+       "sha256": "40128dff72238939e632601bad350cd544d8ece198944f0d0e208f48acbdf1e5"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.04.bin",
+       "size": 45000000,
+       "sha256": "b8cc1b55862be1f3a52af39b26aa450e63696bbb4f834cce336c68f944b0c7c7"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.05.bin",
+       "size": 45000000,
+       "sha256": "832519225c1a67df3b248131241c35d418d104e9ad49817ea635615d29f0fae2"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.06.bin",
+       "size": 45000000,
+       "sha256": "792643b7370400f1f1e6403b549d8aa6cae13a8d4dc75c145ecdde6300246231"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.07.bin",
+       "size": 45000000,
+       "sha256": "3b4b0e522c326a8e7a3480abc05634eee895a2a5d1af87b9ed2f526c534ecef4"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.08.bin",
+       "size": 45000000,
+       "sha256": "1388cfdeb4f4c47de0da5324ffd50494c2834ef09660dfe0b0ac4111d2542442"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.09.bin",
+       "size": 45000000,
+       "sha256": "ff6f53affe63534e49c0f80b2421e85b249df2c980f2c573b2e3531cf8c1de93"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.10.bin",
+       "size": 45000000,
+       "sha256": "cd0c09b0e176ef363414e6f2efa92e04904180b0d4ecce211c3a15fac08c0c1d"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.11.bin",
+       "size": 45000000,
+       "sha256": "8380e917ad89590941979fc3beeae798d3160058a166fcdafceb86a9e3366fc6"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.12.bin",
+       "size": 45000000,
+       "sha256": "7711f9ef6c208678bdfe2064bcd144f5833bab68dd89fec0aea086fa993e1be3"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.13.bin",
+       "size": 45000000,
+       "sha256": "ebc82d8ea0b01c07a9efd4caa032c3d85c8805ba4f82ff45cb8dcf9a3451b376"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.14.bin",
+       "size": 45000000,
+       "sha256": "ac694a4ed3054bfb59a200c4ead249984894906433f9f9f4544189442ca97b98"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.15.bin",
+       "size": 45000000,
+       "sha256": "08614241531bffbddce1e732266fdf4b6130afd5be20d80ca2b171d8b9781cc5"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.16.bin",
+       "size": 45000000,
+       "sha256": "e64212d4fa30ed3b2193f50592eccc96071f58a9ec40f6a81aadba86bba0ef6e"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.17.bin",
+       "size": 45000000,
+       "sha256": "61f4c61f4019a2aaa7c6316d1c9ceb049c71995195638cdd272d33fb943e477b"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.18.bin",
+       "size": 45000000,
+       "sha256": "67e6cc073b85db3c93458e4eb373329a96a05e56ad1718d21f7d6e0d6d2b2140"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.19.bin",
+       "size": 45000000,
+       "sha256": "47fe77bfa8d2c03dff71e0bebda7ba4290ca1b47e77f9e42de213771287f01b8"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.20.bin",
+       "size": 45000000,
+       "sha256": "ae4efaf0c593659a58d383a0af02143764c7d678e276aef0828bf31dcc25d6f8"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.21.bin",
+       "size": 45000000,
+       "sha256": "ffb5b419b71c55b1646497baa07dfb00002de8b20a78d15938dad085b3bdca82"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.22.bin",
+       "size": 45000000,
+       "sha256": "bce437cd1f004c0af3260729d1dcb89ad7854ea2ce0d4a5bd67763fb6fcf21b8"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.23.bin",
+       "size": 45000000,
+       "sha256": "aa62c0d649d8cef9f372f67631141f15e17795f1331eba16217ba7a7973789e0"
+      },
+      {
+       "f": "notes-standard/notes-standard.model.gguf.24.bin",
+       "size": 27409472,
+       "sha256": "2cff3257024a2f445146b31427f3eb78cc59eb9d4950f4bc121e40c1a091313b"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

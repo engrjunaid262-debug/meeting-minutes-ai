@@ -1,0 +1,133 @@
+import type { Session } from './vault'
+
+export const RATE = 16000
+export const CHUNK = RATE * 5          // each stored piece is 5 seconds, so a crash can lose at most that much
+export type MicState = 'idle' | 'starting' | 'recording' | 'paused' | 'interrupted' | 'stopped'
+export function micError(e: any): string {
+  const ios = /iPhone|iPad/.test(navigator.userAgent)
+  switch (e?.name) {
+    case 'NotAllowedError': return ios ? 'Microphone access is blocked. Open Settings, find this app or Safari, and allow Microphone. Then try again.' : 'Microphone access is blocked. Click the icon beside the address, allow Microphone, and check Windows Settings, Privacy, Microphone. Then try again.'
+    case 'NotFoundError': return 'No microphone was found. Connect one and try again.'
+    case 'NotReadableError': return 'The microphone is being used by another application, such as a call. Close it and try again.'
+    default: return navigator.mediaDevices ? `The microphone could not start: ${e?.message ?? e}` : 'This page cannot use the microphone. Open the app from its secure (HTTPS) address or the installed app.'
+  }
+}
+export async function storage() { const e = await navigator.storage?.estimate?.().catch(() => null); return e?.quota ? { free: e.quota - (e.usage ?? 0), used: e.usage ?? 0 } : null }
+
+interface Events { state(s: MicState): void; level(rms: number, peak: number): void; time(samples: number): void; chunk(pcm: Int16Array): void; warn(msg: string | null): void; fail(msg: string): void }
+
+/** Records to the encrypted store in 5 second pieces, independently of recognition. */
+export class Recorder {
+  state: MicState = 'idle'
+  samples = 0
+  private n = 0
+  private buf = new Int16Array(CHUNK); private fill = 0
+  private ctx?: AudioContext; private node?: AudioWorkletNode; private stream?: MediaStream; private lock?: any
+  private writes: Promise<void> = Promise.resolve()
+  private gapFrom = 0
+  private writing = 0
+  constructor(private s: Session, private id: string, private ev: Events) {}
+
+  static async mics() { try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId) } catch { return [] } }
+  private set(s: MicState) { this.state = s; this.ev.state(s) }
+
+  async start(deviceId?: string) {
+    this.set('starting')
+    try {
+      const idx = await this.s.audioIndex(this.id)       // continue after a crash or an earlier stop
+      this.n = idx.length; this.samples = idx.reduce((a, b) => a + b, 0)
+      await navigator.storage?.persist?.().catch(() => false)
+      await this.openMic(deviceId)
+      this.set('recording')
+      this.watch(); void this.wake()
+      document.addEventListener('visibilitychange', this.vis)
+    } catch (e) { this.release(); this.set('idle'); throw new Error(micError(e)) }
+  }
+  private async openMic(deviceId?: string) {
+    // Echo cancellation and noise suppression are tuned for one near speaker and can erase people across a table.
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: deviceId ? { exact: deviceId } : undefined, channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true } })
+    this.ctx = new AudioContext({ latencyHint: 'playback' })
+    await this.ctx.audioWorklet.addModule(new URL('recorder-worklet.js', document.baseURI).href)
+    if (this.ctx.state !== 'running') await this.ctx.resume()
+    const src = this.ctx.createMediaStreamSource(this.stream)
+    this.node = new AudioWorkletNode(this.ctx, 'mm-recorder', { numberOfOutputs: 1 })
+    src.connect(this.node); this.node.connect(this.ctx.destination)     // output is silent; the link keeps it running
+    this.node.port.onmessage = e => { if (e.data.pcm) this.take(e.data) }
+    const tr = this.stream.getAudioTracks()[0]
+    tr.onended = () => this.interrupt('The microphone was disconnected.')
+    tr.onmute = () => { if (this.state === 'recording') this.interrupt('Another app or a call took the microphone.') }
+    tr.onunmute = () => { if (this.state === 'interrupted') void this.recover() }
+    this.ctx.onstatechange = () => { if ((this.ctx?.state as string) === 'interrupted') this.interrupt('The system paused the microphone.'); else if (this.ctx?.state === 'running' && this.state === 'interrupted') void this.recover() }
+  }
+  private take({ pcm, rms, peak }: { pcm: Int16Array; rms: number; peak: number }) {
+    this.ev.level(rms, peak)
+    let o = 0
+    while (o < pcm.length) {
+      const k = Math.min(CHUNK - this.fill, pcm.length - o)
+      this.buf.set(pcm.subarray(o, o + k), this.fill); this.fill += k; o += k
+      if (this.fill === CHUNK) this.flushChunk()
+    }
+    this.samples += pcm.length
+    this.ev.time(this.samples)
+  }
+  private flushChunk() {
+    if (!this.fill) return
+    const pcm = this.buf.slice(0, this.fill), n = this.n++
+    this.fill = 0
+    this.writing++
+    this.writes = this.writes.then(async () => {
+      for (let i = 0; ; i++) {
+        try { await this.s.addAudio(this.id, n, pcm); break } catch (e: any) {
+          if (e?.name === 'QuotaExceededError' || i >= 4) { this.ev.fail(e?.name === 'QuotaExceededError' ? 'Storage is full. Recording stopped. Everything up to this moment is saved.' : `Saving failed: ${e?.message}. Recording stopped.`); void this.stop(); return }
+          await new Promise(r => setTimeout(r, 300 * (i + 1)))
+        }
+      }
+      this.writing--
+      this.ev.chunk(pcm)
+      if (n % 6 === 0) {
+        await this.s.updateMeeting(this.id, m => { m.audio.samples = Math.max(m.audio.samples, this.samples); m.audio.chunks = this.n }, true)
+        const st = await storage()
+        this.ev.warn(st && st.free < 300e6 ? `Storage is running low. About ${Math.max(0, Math.floor(st.free / 32000 / 60 / 1.05))} minutes of recording can still be saved.` : null)
+      }
+    })
+  }
+  get unsaved() { return this.writing }
+  pause() { if (this.state !== 'recording') return; this.node?.port.postMessage('pause'); this.set('paused') }
+  async resume() { if (this.state === 'interrupted') return this.recover(); if (this.state !== 'paused') return; await this.ctx?.resume(); this.node?.port.postMessage('resume'); this.set('recording'); void this.wake() }
+
+  private interrupt(why: string) {
+    if (this.state !== 'recording') return
+    this.gapFrom = Date.now(); this.why = why
+    this.set('interrupted')
+    this.ev.warn(`${why} Nothing is being recorded right now. Tap Resume.`)
+  }
+  private why = ''
+  private async recover() {
+    try {
+      const live = this.stream?.getAudioTracks()[0]
+      if (!live || live.readyState === 'ended') { this.node?.disconnect(); await this.ctx?.close().catch(() => {}); await this.openMic() } else await this.ctx?.resume()
+      const ms = Date.now() - this.gapFrom, at = this.samples / RATE, why = this.why
+      this.set('recording'); this.ev.warn(null)
+      await this.s.updateMeeting(this.id, m => { m.audio.gaps.push({ at, ms, why }) }, true)
+      void this.wake()
+    } catch (e) { this.ev.warn(micError(e)) }
+  }
+  // If audio stops arriving without any event (seen on phones), say so instead of showing a running clock.
+  private dog?: any
+  private watch() { let last = -1; this.dog = setInterval(() => { if (this.state === 'recording') { if (last === this.samples) this.interrupt('Sound stopped arriving from the microphone.'); last = this.samples } }, 4000) }
+  private vis = () => { if (!document.hidden) { void this.wake(); if (this.state === 'recording' && this.ctx?.state !== 'running') this.interrupt('Recording stopped while the app was in the background.') } }
+  private async wake() { try { this.lock = await (navigator as any).wakeLock?.request('screen') } catch { /* not available */ } }
+
+  async stop() {
+    if (this.state === 'stopped' || this.state === 'idle') return
+    this.set('stopped')
+    clearInterval(this.dog)
+    document.removeEventListener('visibilitychange', this.vis)
+    if (this.node && this.ctx?.state === 'running') await new Promise<void>(ok => { const t = setTimeout(ok, 800); this.node!.port.onmessage = e => { if (e.data.pcm) this.take(e.data); if (e.data.end) { clearTimeout(t); ok() } }; this.node!.port.postMessage('end') })
+    this.release()
+    this.flushChunk()
+    await this.writes
+    await this.s.updateMeeting(this.id, m => { m.audio.samples = this.samples; m.audio.chunks = this.n })
+  }
+  private release() { this.stream?.getTracks().forEach(t => { t.onended = t.onmute = null; t.stop() }); void this.ctx?.close().catch(() => {}); this.ctx = undefined; void this.lock?.release?.().catch(() => {}) }
+}

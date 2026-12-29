@@ -1,0 +1,48 @@
+{
+  "name": "meeting-minutes-ai",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "vitest run",
+    "build": "tsc -p . && vite build",
+    "serve": "node server/server.mjs --models ../models",
+    "windows": "cd desktop && npm install && npx electron-builder --win nsis --x64",
+    "ios": "node scripts/prepare-ios.mjs"
+  },
+  "keywords": [],
+  "author": "Junaid Shahzad",
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/share": "^9.0.3",
+    "@wllama/wllama": "^4.1.0",
+    "@wllama/wllama-compat": "^4.1.0",
+    "docx": "^9.22.0",
+    "fflate": "^0.8.4",
+    "hash-wasm": "^4.13.0",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
+    "onnxruntime-web": "^1.31.1",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@expo-google-fonts/noto-naskh-arabic": "^0.4.5",
+    "@expo-google-fonts/noto-sans": "^0.4.2",
+    "@expo-google-fonts/noto-sans-sc": "^0.4.4",
+    "@preact/preset-vite": "^2.10.6",
+    "esbuild": "^0.28.2",
+    "fake-indexeddb": "^6.2.9",
+    "playwright-core": "^1.66.1",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "type": "module"
+}

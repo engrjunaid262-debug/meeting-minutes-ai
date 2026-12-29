@@ -1,0 +1,60 @@
+# Installs the published setup file on a real Windows machine, starts the app and removes it again.
+name: Windows setup check
+on: { workflow_dispatch: {}, release: { types: [published] } }
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Download and install
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "https://github.com/${{ github.repository }}/releases/latest/download/Meeting-Minutes-AI-Setup.exe" -OutFile setup.exe
+          (Get-FileHash setup.exe).Hash
+          $p = Start-Process .\setup.exe -ArgumentList '/S' -PassThru -Wait; "exit $($p.ExitCode)"
+          $d = "$env:LOCALAPPDATA\Programs\Meeting Minutes AI"
+          Get-ChildItem $d | Select-Object Name, Length
+          if (!(Test-Path "$d\Meeting Minutes AI.exe")) { throw 'not installed' }
+          if (!(Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Meeting Minutes AI.lnk")) { throw 'no Start Menu entry' }
+      - name: Start the app and use it
+        shell: pwsh
+        run: |
+          npm init -y | Out-Null; npm i playwright@1 | Out-Null
+          @'
+          const { chromium } = require('playwright'), { spawn } = require('child_process'), path = require('path')
+          const exe = path.join(process.env.LOCALAPPDATA, 'Programs', 'Meeting Minutes AI', 'Meeting Minutes AI.exe')
+          ;(async () => {
+            spawn(exe, ['--remote-debugging-port=9333', '--use-fake-device-for-media-stream'], { stdio: 'ignore', detached: true }).unref()
+            let b; for (let i = 0; i < 40 && !b; i++) { await new Promise(r => setTimeout(r, 1500)); b = await chromium.connectOverCDP('http://127.0.0.1:9333').catch(() => null) }
+            if (!b) throw new Error('the app did not start')
+            const p = b.contexts()[0].pages()[0]; p.setDefaultTimeout(20000)
+            console.log('started', await p.title(), 'isolated', await p.evaluate(() => crossOriginIsolated))
+            const pw = 'Check#2026-win'
+            await p.waitForSelector('input[name=username]')
+            await p.fill('input[name=username]', 'check'); await p.fill('input[name=name]', 'Windows Check'); await p.fill('input[name=password]', pw); await p.fill('input[name=password2]', pw)
+            await p.locator('form button[type=submit]').click(); await p.waitForSelector('[data-test=recovery]')
+            await p.locator('label.check input').check(); await p.getByText('Open my workspace').click(); await p.waitForSelector('.side'); console.log('account created')
+            await p.waitForSelector('.pill.wait'); const t = Date.now(); let last = ''
+            while (await p.locator('.pill.wait').count()) { const s = await p.locator('.pill.wait').innerText().catch(() => ''); if (s !== last) console.log(Math.round((Date.now() - t) / 1000) + ' s', last = s); if (Date.now() - t > 6e5) throw new Error('model setup took too long'); if (/not finished/.test(s)) throw new Error(await p.locator('.note.bad').innerText()); await p.waitForTimeout(3000) }
+            await p.evaluate(() => { location.hash = 'models' }); await p.waitForTimeout(1500); console.log(await p.locator('.note').first().innerText())
+            await p.evaluate(() => { location.hash = 'new' }); await p.fill('input[name=title]', 'Windows check'); await p.getByText('Save and go to recording').click()
+            await p.getByText('Start Recording').click(); await p.waitForTimeout(12000); console.log('recording time', await p.locator('.clock').innerText())
+            await p.getByRole('button', { name: 'Stop', exact: true }).click(); await p.getByRole('button', { name: 'Stop recording' }).click(); await p.waitForTimeout(2000)
+            for (let i = 0; i < 200 && await p.locator('.stages').count(); i++) await p.waitForTimeout(1000)
+            console.log('after recording:', (await p.locator('main').innerText()).slice(0, 400))
+            const r = await p.evaluate(() => window.mmaiDesktop.schedule('check', [{ id: 1, at: Date.now() + 36e5, title: 'Meeting Minutes AI', body: 'You have an upcoming action reminder.' }])); console.log('Windows reminder:', JSON.stringify(r))
+            process.exit(0)
+          })().catch(e => { console.error(e); process.exit(1) })
+          '@ | Set-Content check.cjs
+          node check.cjs
+      - name: Uninstall
+        if: always()
+        shell: pwsh
+        run: |
+          Get-Process 'Meeting Minutes AI' -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
+          $d = "$env:LOCALAPPDATA\Programs\Meeting Minutes AI"
+          Start-Process "$d\Uninstall Meeting Minutes AI.exe" -ArgumentList '/S' -Wait; Start-Sleep 15
+          "program removed: $(!(Test-Path "$d\Meeting Minutes AI.exe"))"

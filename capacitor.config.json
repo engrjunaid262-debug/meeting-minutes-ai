@@ -1,0 +1,23 @@
+{
+ "appId": "pk.qadrigroup.meetingminutes",
+ "appName": "Minutes AI",
+ "webDir": "dist",
+ "ios": {
+  "contentInset": "never",
+  "backgroundColor": "#f2f5f9",
+  "scheme": "Minutes AI"
+ },
+ "server": {
+  "hostname": "localhost"
+ },
+ "plugins": {
+  "LocalNotifications": {
+   "presentationOptions": [
+    "badge",
+    "sound",
+    "banner",
+    "list"
+   ]
+  }
+ }
+}

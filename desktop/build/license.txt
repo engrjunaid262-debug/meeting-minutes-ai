@@ -1,0 +1,8 @@
+Meeting Minutes AI
+Developed by Junaid Shahzad for Qadri Group.
+
+The application works on this computer only. Recordings, transcripts and minutes are stored encrypted on this computer and are not uploaded.
+
+Automatic transcription and translation can contain mistakes. Review the minutes before you circulate them. Tell participants that the meeting is recorded.
+
+Included components and models keep their own licences: Electron (MIT), Chromium (BSD), ONNX Runtime (MIT), llama.cpp (MIT), OpenAI Whisper (MIT), pyannote segmentation 3.0 (MIT), 3D-Speaker CAM++ (Apache-2.0), Qwen3 (Apache-2.0), SenseVoice Small (FunASR Model License 1.1), Noto fonts (OFL 1.1).
