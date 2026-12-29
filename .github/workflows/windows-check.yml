@@ -1,19 +1,20 @@
-# Installs the published setup file on a real Windows machine, starts the app and removes it again.
+# Installs the setup file on a real Windows machine, starts the app and removes it again.
 name: Windows setup check
-on: { workflow_dispatch: {}, release: { types: [published] } }
+on: { workflow_dispatch: {}, push: { branches: [main], paths: ['Windows/**', '.github/workflows/windows-check.yml'] } }
 permissions: { contents: read }
 jobs:
   check:
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - name: Download and install
         shell: pwsh
         run: |
-          Invoke-WebRequest "https://github.com/${{ github.repository }}/releases/latest/download/Meeting-Minutes-AI-Setup.exe" -OutFile setup.exe
-          (Get-FileHash setup.exe).Hash
+          cmd /c "copy /b Windows\setup.part0+Windows\setup.part1 setup.exe"
+          if (!(Get-Content Windows\SHA256.txt).StartsWith((Get-FileHash setup.exe).Hash.ToLower())) { throw 'damaged' }
           $p = Start-Process .\setup.exe -ArgumentList '/S' -PassThru -Wait; "exit $($p.ExitCode)"
           $d = "$env:LOCALAPPDATA\Programs\Meeting Minutes AI"
           Get-ChildItem $d | Select-Object Name, Length
@@ -22,7 +23,7 @@ jobs:
       - name: Start the app and use it
         shell: pwsh
         run: |
-          npm init -y | Out-Null; npm i playwright@1 | Out-Null
+          mkdir t | Out-Null; cd t; npm init -y | Out-Null; npm i playwright@1 | Out-Null
           @'
           const { chromium } = require('playwright'), { spawn } = require('child_process'), path = require('path')
           const exe = path.join(process.env.LOCALAPPDATA, 'Programs', 'Meeting Minutes AI', 'Meeting Minutes AI.exe')
