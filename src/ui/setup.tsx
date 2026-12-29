@@ -74,7 +74,7 @@ export function Record({ id }: { id: string }) {
   const { s, prefs, toast, ask } = useApp(), L = useLive()
   const mine = L.meeting?.id === id && live.recording()
   const { data: m, error } = useLoad(() => s.meeting(id), [id])
-  const [mics, setMics] = useState<MediaDeviceInfo[]>([]), [mic, setMic] = useState(''), [free, setFree] = useState<number | null>(null), [liveText, setLive] = useState(prefs.live), box = useRef<HTMLDivElement>(null)
+  const [mics, setMics] = useState<MediaDeviceInfo[]>([]), [mic, setMic] = useState(''), [free, setFree] = useState<number | null>(null), [liveText, setLive] = useState(prefs.live), box = useRef<HTMLDivElement>(null), [micBad, setMicBad] = useState('')
   useEffect(() => { void Recorder.mics().then(setMics); void storage().then(x => setFree(x?.free ?? null)) }, [mine])
   useEffect(() => { const b = box.current; if (b && b.scrollHeight - b.scrollTop - b.clientHeight < 160) b.scrollTop = b.scrollHeight }, [L.segs.length])
   if (!m) return <Loading error={error} />
@@ -82,7 +82,8 @@ export function Record({ id }: { id: string }) {
   const langs = [m.info.lang1, m.info.lang2]
   const start = async () => {
     if (mins !== null && mins < 10 && !(await ask({ title: 'Storage is almost full', text: `There is room for about ${mins} minutes of recording. Free some space for a longer meeting.`, ok: 'Record anyway' }))) return
-    await live.start(s, m, { mic: mic || undefined, liveText })
+    setMicBad('')
+    try { await live.start(s, m, { mic: mic || undefined, liveText }) } catch (e: any) { setMicBad(e.message); throw e }
   }
   const stop = async () => { if (!(await ask({ title: 'Finish this meeting?', text: 'Recording stops and the transcript, notes and minutes are prepared.', ok: 'Stop recording', danger: true }))) return; await live.stop(s); go(`meeting/${id}`); void live.process(s, id) }
   const st = mine ? L.mic : 'idle', state: Record<string, string> = { idle: 'Ready to record', starting: 'Starting the microphone', recording: 'Listening', paused: 'Paused', interrupted: 'Interrupted, not recording' }
@@ -96,6 +97,7 @@ export function Record({ id }: { id: string }) {
         {st === 'recording' ? <Btn icon="pause" onClick={() => live.pause()}>Pause</Btn> : <Do icon="play" disabled={st === 'starting'} run={async () => { await live.resume() }}>Resume</Do>}<Do kind="record" icon="stop" disabled={st === 'starting'} run={stop}>Stop</Do></>}</div>
       <div class="recfacts">{mine ? <><span>Saved every 5 seconds</span>{L.info && L.info.spk >= 0 && <span>Now speaking: {speakerLabel(m, L.info.spk)}</span>}{L.info && L.info.behind > 20 && st !== 'paused' && <span>Transcript is {Math.round(L.info.behind)} s behind</span>}</> : mins !== null && <span>Room for about {mins > 6000 ? 'more than 100 hours' : mins > 180 ? `${Math.floor(mins / 60)} hours` : `${mins} minutes`} of recording</span>}</div></div>
     {mine && L.warn && <Note kind="bad">{L.warn}</Note>}
+    {!mine && micBad && <><Note kind="bad">{micBad}</Note>{(globalThis as any).mmaiDesktop?.micSettings && <Btn icon="mic" onClick={() => void (globalThis as any).mmaiDesktop.micSettings()}>Open Windows microphone settings</Btn>}</>}
     {!mine && <Card title="Before you start"><div class="form duo"><Field label="Microphone"><select value={mic} onChange={e => setMic(e.currentTarget.value)}><option value="">Default microphone</option>{mics.filter(d => d.deviceId !== 'default' && d.label).map(d => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}</select></Field>
       <label class="check"><input type="checkbox" checked={liveText} onChange={e => setLive(e.currentTarget.checked)} /><span>Show the transcript during the meeting. Turn this off to save battery; the full transcript is made afterwards.</span></label></div>
       {phone && <Note kind="warn">Keep this screen open and unlocked. A phone stops the microphone when the screen locks, another app opens or a call arrives. What was recorded before that is safe.</Note>}

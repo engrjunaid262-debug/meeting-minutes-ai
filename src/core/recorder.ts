@@ -3,6 +3,16 @@ import type { Session } from './vault'
 export const RATE = 16000
 export const CHUNK = RATE * 5          // each stored piece is 5 seconds, so a crash can lose at most that much
 export type MicState = 'idle' | 'starting' | 'recording' | 'paused' | 'interrupted' | 'stopped'
+const desk = () => (globalThis as any).mmaiDesktop
+/** On Windows, ask the system whether its privacy setting is the cause; the browser engine reports that as "in use". */
+async function micProblem(e: any): Promise<string> {
+  if (desk() && (e?.name === 'NotReadableError' || e?.name === 'NotAllowedError' || e?.name === 'AbortError')) {
+    const st = await desk().micStatus?.().catch(() => '')
+    if (st === 'denied' || st === 'restricted') return 'Windows is blocking the microphone. Open Windows Settings, Privacy & security, Microphone, and turn on microphone access, including "Let desktop apps access your microphone". Then try again.'
+    return `Windows could not start any microphone. Close programs that may be using it, such as Teams, Zoom, WhatsApp or a browser call, and check that the microphone works in Windows Settings, System, Sound. If it still fails, restart the computer. Details: ${e?.name}, ${e?.message}`
+  }
+  return micError(e)
+}
 export function micError(e: any): string {
   const ios = /iPhone|iPad/.test(navigator.userAgent)
   switch (e?.name) {
@@ -41,11 +51,11 @@ export class Recorder {
       this.set('recording')
       this.watch(); void this.wake()
       document.addEventListener('visibilitychange', this.vis)
-    } catch (e) { this.release(); this.set('idle'); throw new Error(micError(e)) }
+    } catch (e) { this.release(); this.set('idle'); throw new Error(await micProblem(e)) }
   }
   private async openMic(deviceId?: string) {
     // Echo cancellation and noise suppression are tuned for one near speaker and can erase people across a table.
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: deviceId ? { exact: deviceId } : undefined, channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true } })
+    this.stream = await this.openAny(deviceId)
     this.ctx = new AudioContext({ latencyHint: 'playback' })
     await this.ctx.audioWorklet.addModule(new URL('recorder-worklet.js', document.baseURI).href)
     if (this.ctx.state !== 'running') await this.ctx.resume()
@@ -58,6 +68,20 @@ export class Recorder {
     tr.onmute = () => { if (this.state === 'recording') this.interrupt('Another app or a call took the microphone.') }
     tr.onunmute = () => { if (this.state === 'interrupted') void this.recover() }
     this.ctx.onstatechange = () => { if ((this.ctx?.state as string) === 'interrupted') this.interrupt('The system paused the microphone.'); else if (this.ctx?.state === 'running' && this.state === 'interrupted') void this.recover() }
+  }
+  /** Some Windows sound drivers refuse one mode or one entry of the device list and accept another, so every combination is tried. */
+  private async openAny(deviceId?: string): Promise<MediaStream> {
+    const plain = { echoCancellation: false, noiseSuppression: false }
+    const get = (id: string | undefined, c: MediaTrackConstraints) => navigator.mediaDevices.getUserMedia({ audio: { ...(id ? { deviceId: { exact: id } } : {}), ...c } })
+    const modes: MediaTrackConstraints[] = [{ ...plain, channelCount: 1, autoGainControl: true }, { ...plain, autoGainControl: false }, {}]
+    const retry = (e: any) => e?.name === 'NotReadableError' || e?.name === 'AbortError' || e?.name === 'OverconstrainedError'
+    let first: any
+    for (const c of modes) try { return await get(deviceId, c) } catch (e) { first ??= e; if (!retry(e)) throw e; await new Promise(r => setTimeout(r, 300)) }
+    for (const d of await Recorder.mics()) {
+      if (d.deviceId === deviceId || (!deviceId && d.deviceId === 'default')) continue
+      for (const c of modes) try { const s = await get(d.deviceId, c); this.ev.warn(`The chosen microphone did not start. Recording with: ${d.label || 'another microphone'}.`); return s } catch { /* try the next one */ }
+    }
+    throw first
   }
   private take({ pcm, rms, peak }: { pcm: Int16Array; rms: number; peak: number }) {
     this.ev.level(rms, peak)
@@ -110,7 +134,7 @@ export class Recorder {
       this.set('recording'); this.ev.warn(null)
       await this.s.updateMeeting(this.id, m => { m.audio.gaps.push({ at, ms, why }) }, true)
       void this.wake()
-    } catch (e) { this.ev.warn(micError(e)) }
+    } catch (e) { this.ev.warn(await micProblem(e)) }
   }
   // If audio stops arriving without any event (seen on phones), say so instead of showing a running clock.
   private dog?: any

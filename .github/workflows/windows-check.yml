@@ -46,11 +46,20 @@ jobs:
             await p.getByRole('button', { name: 'Stop', exact: true }).click(); await p.getByRole('button', { name: 'Stop recording' }).click(); await p.waitForTimeout(2000)
             for (let i = 0; i < 200 && await p.locator('.stages').count(); i++) await p.waitForTimeout(1000)
             console.log('after recording:', (await p.locator('main').innerText()).slice(0, 400))
+            console.log('microphone permission:', await p.evaluate(() => window.mmaiDesktop.micStatus()))
             const r = await p.evaluate(() => window.mmaiDesktop.schedule('check', [{ id: 1, at: Date.now() + 36e5, title: 'Meeting Minutes AI', body: 'You have an upcoming action reminder.' }])); console.log('Windows reminder:', JSON.stringify(r))
             process.exit(0)
           })().catch(e => { console.error(e); process.exit(1) })
           '@ | Set-Content check.cjs
           node check.cjs
+      - name: Install again over the first installation
+        shell: pwsh
+        run: |
+          Get-Process 'Meeting Minutes AI' -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
+          $p = Start-Process .\setup.exe -ArgumentList '/S' -PassThru -Wait; "exit $($p.ExitCode)"
+          if (!(Test-Path "$env:LOCALAPPDATA\Programs\Meeting Minutes AI\resources\web\index.html")) { throw 'update failed' }
+          "accounts kept: $(Test-Path "$env:APPDATA\Meeting Minutes AI\IndexedDB")"
+          if (!(Test-Path "$env:APPDATA\Meeting Minutes AI\IndexedDB")) { Get-ChildItem $env:APPDATA | Select-Object Name; throw 'data missing' }
       - name: Uninstall
         if: always()
         shell: pwsh

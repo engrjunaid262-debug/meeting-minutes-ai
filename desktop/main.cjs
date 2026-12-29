@@ -1,5 +1,5 @@
 /** Windows shell: shows the same app from its own files, blocks the page from every network connection (the one-time model download is in fetch-models.cjs), and hands reminders to Windows. */
-const { app, BrowserWindow, protocol, session, ipcMain, dialog, shell, Menu } = require('electron')
+const { app, BrowserWindow, protocol, session, ipcMain, dialog, shell, systemPreferences, Menu } = require('electron')
 const path = require('node:path'), fs = require('node:fs'), { Readable } = require('node:stream'), { spawn } = require('node:child_process')
 const { fetchPart, fetchArchive, ARCHIVES } = require('./fetch-models.cjs')
 const AUMID = 'pk.qadrigroup.meetingminutes'
@@ -75,6 +75,8 @@ function schedule(group, jobs) {
 }
 /** The app calls this when a model is stored and checked, so that the unpacked copy does not take up space twice. */
 ipcMain.handle('model-stored', (e, id) => { if (e.senderFrame?.url.startsWith('app://mm/') && Object.hasOwn(ARCHIVES, id)) fs.rmSync(path.join(CACHE, id), { recursive: true, force: true }) })
+ipcMain.handle('mic-status', () => (process.platform === 'win32' ? systemPreferences.getMediaAccessStatus('microphone') : 'unknown'))
+ipcMain.handle('mic-settings', () => (process.platform === 'win32' ? shell.openExternal('ms-settings:privacy-microphone') : undefined))
 ipcMain.handle('schedule', (e, group, jobs) => {
   if (!e.senderFrame || !e.senderFrame.url.startsWith('app://mm/')) return { ok: false }
   const g = String(group).replace(/[^\w-]/g, '').slice(0, 60), list = (Array.isArray(jobs) ? jobs : []).slice(0, 60).map(j => ({ id: Number(j.id) || 0, at: Number(j.at) || 0, title: String(j.title).slice(0, 200), body: String(j.body).slice(0, 500) }))
@@ -100,4 +102,3 @@ app.whenReady().then(() => {
   void win.loadURL('app://mm/index.html')
 })
 app.on('window-all-closed', () => app.quit())
-void shell

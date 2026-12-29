@@ -2,7 +2,7 @@
 
 **Windows says the installer is from an unknown publisher.** It is not code signed. Choose More info, Run anyway, or have IT sign it.
 
-**No sound, or "microphone not available".** Windows: Settings, Privacy & security, Microphone, allow desktop apps. Browser: click the lock icon beside the address and allow the microphone. iPhone: Settings, Safari, Microphone. Close other programs that use the microphone, and check the microphone chosen on the recording screen. The level bars must move when you speak.
+**No sound, or "microphone not available".** Windows: Settings, Privacy & security, Microphone, turn on all three switches, including "Let desktop apps access your microphone". The recording screen shows a button for this page if the microphone fails. Browser: click the lock icon beside the address and allow the microphone. iPhone: Settings, Safari, Microphone. Close other programs that use the microphone, and check the microphone chosen on the recording screen. The level bars must move when you speak.
 
 **The live transcript is behind.** Recording is not affected. The first text appears about 15 to 30 seconds after the start, because the models load first. On slower computers switch the live transcript off and process afterwards, or choose Lightweight.
 
