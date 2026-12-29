@@ -32,9 +32,10 @@ A detail that was not said is written as "Not Specified". A proposal is never li
 |---|---|---|---|
 | Lightweight | 0.7 GB | 0.4 GB | iPhone, older laptops |
 | Balanced | 1.4 GB | 1.8 GB | Windows laptops with 8 GB of memory |
-| High Accuracy | 1.4 GB | 2.3 GB | 16 GB of memory; slow for Arabic, Urdu, Hindi |
+| High Accuracy | 1.4 GB | 2.3 GB | 16 GB of memory; slow for Arabic, Hindi |
+| Urdu set (Windows only) | 4.0 GB extra | about 5 GB while processing | 8 GB of memory at least, 16 GB recommended. Omnilingual ASR 1B writes the Urdu, Whisper Small gives a second opinion, Gemma 4 E2B writes the English |
 
-Licences: Whisper and pyannote MIT, CAM++ and Qwen3 Apache-2.0, SenseVoice FunASR Model License 1.1. Have the SenseVoice licence checked before selling or redistributing the app outside the company.
+Licences: Whisper and pyannote MIT, CAM++, Qwen3, Omnilingual ASR and Gemma 4 Apache-2.0, Urdu word frequencies (`public/urdu-words.txt`) from [wordfreq](https://github.com/rspeer/wordfreq) CC-BY-SA 4.0, SenseVoice FunASR Model License 1.1. Have the SenseVoice licence checked before selling or redistributing the app outside the company.
 
 ## Privacy and security
 

@@ -1,9 +1,9 @@
 /** Drives recognition, translation, speaker labels and document writing for one meeting, live or afterwards. */
 import type { InitMsg, Out } from '../engine/worker'
 import type { RawSegment } from '../engine/pipeline'
-import { termsFor, translate, type Generate } from '../engine/translate'
+import { termsFor, translate, translateUrdu, type Generate } from '../engine/translate'
 import { senseSupports } from '../engine/sensevoice'
-import { fileBlob, isInstalled, missingPacks, packsFor, states, TIERS } from './models'
+import { fileBlob, isInstalled, missingPacks, llmFor, packsFor, states, urduPlus } from './models'
 import { loadLlm, freeLlm } from './llm'
 import { buildNotes, extract } from './notes'
 import { RATE } from './recorder'
@@ -46,16 +46,15 @@ export class Processor {
     await states()
     const need = packsFor(langs, prefs.tier), miss = await missingPacks(need.required)
     if (miss.length) throw new MissingModels(miss.map(p => p.name))
-    const threads = prefs.threads || defaultThreads(), tier = TIERS[prefs.tier]
+    const threads = prefs.threads || defaultThreads(), llmId = llmFor(langs, prefs.tier), plus = urduPlus(langs, prefs.tier)
     this.segs = await this.s.transcript(this.m.id)
     this.voices = (await this.s.get<Record<string, string>>(this.m.id, 'voices')) ?? {}
     const from = this.m.processed.sec
     // anything after the resume point is recognised again
     this.segs = this.segs.filter(x => x.end <= from + 0.05 || x.edited)
     for (const x of this.segs) this.assign(this.voices[x.id] ? unpackEmb(this.voices[x.id]) : null, x.spk)
-    const llm = need.required.includes(tier.llm) || (prefs.useNotesModel && canSummarise(tier.llm) && (await isInstalled(tier.llm)))
-    const wantsMt = need.required.includes(tier.llm)
-    this.llmId = llm ? tier.llm : null; this.threads = threads
+    const wantsMt = need.required.includes(llmId), llm = wantsMt || (prefs.useNotesModel && canSummarise(llmId) && (await isInstalled(llmId)))
+    this.llmId = llm ? llmId : null; this.threads = threads
     status?.('Loading the speech models')
     const names = [...this.m.participants.map(p => p.name), this.m.info.company, ...this.m.info.glossary.split(/[,;\n]/)].map(x => x.trim()).filter(Boolean)
     this.names = [...new Set(names)]
@@ -65,6 +64,7 @@ export class Processor {
       t: 'init', base: new URL('.', document.baseURI).href, threads, langs, prompt: this.names.length ? this.names.slice(0, 15).join(', ') + '.' : undefined, translateLater: wantsMt, keepOriginal: prefs.keepOriginal, startSample: Math.floor(from * RATE),
       seg: await u8('speakers', 'segmentation.onnx'), spk: await u8('speakers', 'voiceprint.onnx'),
       sense: need.required.includes('sense') && langs.some(senseSupports) ? { model: await u8('sense', 'model.onnx'), tokens: await txt('sense', 'tokens.txt'), cmvn: await txt('sense', 'cmvn.json') } : undefined,
+      omni: plus ? { model: await u8('omni-urdu', 'model.onnx'), tokens: await txt('omni-urdu', 'tokens.txt'), words: await (await fetch('urdu-words.txt')).text(), own: this.m.info.glossary.match(/[\u0621-\u06d3]+/g) ?? [] } : undefined,
       whisper: whisper ? { encoder: await u8(whisper, 'encoder.onnx'), decoder: await u8(whisper, 'decoder.onnx'), tokens: await txt(whisper, 'tokens.txt'), dims: DIMS[whisper] } : undefined,
     }
     const w = new Worker(new URL('../engine/worker.ts', import.meta.url), { type: 'module' })
@@ -72,16 +72,19 @@ export class Processor {
     await new Promise<void>((ok, no) => {
       w.onmessage = (e: MessageEvent<Out>) => { if (e.data.t === 'ready') { this.info.threads = e.data.threads; ok() } else if (e.data.t === 'error') no(new Error(e.data.message)) }
       w.onerror = e => no(new Error(e.message || 'The speech engine could not start.'))
-      w.postMessage(msg, [msg.seg, msg.spk, msg.sense?.model, msg.whisper?.encoder, msg.whisper?.decoder].filter(Boolean).map(x => x!.buffer as ArrayBuffer))
+      w.postMessage(msg, [msg.seg, msg.spk, msg.sense?.model, msg.omni?.model, msg.whisper?.encoder, msg.whisper?.decoder].filter(Boolean).map(x => x!.buffer as ArrayBuffer))
     })
     w.onmessage = e => this.onMsg(e.data)
     w.onerror = e => this.broke(new Error(e.message || 'The speech engine stopped. Your recording is safe; processing can be resumed.'))
     this.fed = this.settled = from
     this.on.segs(this.segs)
     // speech appears first; Chinese, Japanese and Korean text is translated as soon as the larger model is ready
-    if (wantsMt) { this.loading = loadLlm(tier.llm, threads); this.loading.catch(() => {}) }
+    // with less than 12 GB of memory the large Urdu translator starts only after the speech models have gone
+    const mem = (globalThis as any).mmaiDesktop?.memoryGB ?? 16
+    if (wantsMt) { this.loading = plus && mem < 11.5 ? new Promise(ok => { this.startLlm = () => { this.startLlm = null; ok(loadLlm(llmId, threads)) } }) : loadLlm(llmId, threads); this.loading.catch(() => {}) }
   }
   private loading: Promise<Generate> | null = null
+  private startLlm: (() => void) | null = null
   private llmId: string | null = null; private threads = 1; private names: string[] = []; private topic = ''
   private broke(e: Error) { this.failed = e; this.on.error?.(e.message); this.fail?.(e) }
 
@@ -105,7 +108,7 @@ export class Processor {
   }
   private onProgress: (() => void) | null = null
   private addSeg(r: RawSegment) {
-    const x: Segment = { id: uid(), start: r.start, end: r.end, spk: this.assign(r.emb), text: r.text, original: r.original, lang: r.lang, conf: Math.round(r.conf * 100) / 100, uncertain: r.uncertain, reasons: r.reasons }
+    const x: Segment = { id: uid(), start: r.start, end: r.end, spk: this.assign(r.emb), text: r.text, original: r.original, ...(r.rough ? { rough: r.rough } : {}), lang: r.lang, conf: Math.round(r.conf * 100) / 100, uncertain: r.uncertain, reasons: r.reasons }
     if (r.emb) this.voices[x.id] = packEmb(r.emb)
     this.info.lang = x.lang; this.info.spk = x.spk
     this.segs.push(x)
@@ -119,10 +122,10 @@ export class Processor {
       if (!this.gen) try { this.gen = (await this.loading) ?? null } catch (e: any) { return this.broke(new Error(`The translation model could not start. ${e?.message ?? ''}`)) }
       if (!this.gen || this.stopped) return
       try {
-        const r = await translate(this.gen, x.original!, x.lang, termsFor(x.lang, this.topic, this.m.info.glossary))
+        const r = x.lang === 'ur' ? await translateUrdu(this.gen, x.original!, x.rough, this.m.info.glossary) : await translate(this.gen, x.original!, x.lang, termsFor(x.lang, this.topic, this.m.info.glossary))
         x.text = r.text || '[Translation not available. Please review.]'
         if (r.problems.length) { x.uncertain = true; x.reasons = [...new Set([...x.reasons, ...r.problems])] }
-        delete x.pendingMt
+        delete x.pendingMt; delete x.rough
       } catch (e: any) { x.text = '[Translation failed. Please review.]'; x.uncertain = true; x.reasons.push('Translation failed') ; delete x.pendingMt; this.on.error?.(e?.message ?? String(e)) }
       this.mtLeft--; this.touch(); this.onProgress?.()
     })
@@ -170,12 +173,14 @@ export class Processor {
       this.feed(s0 < this.fed ? pcm.subarray(Math.round((this.fed - s0) * RATE)) : pcm)
     }
     await new Promise<void>((ok, no) => { this.onFlushed = ok; this.fail = no; if (this.failed) return no(this.failed); this.w!.postMessage({ t: 'flush' }) })
-    this.settled = total; prog()
+    this.settled = total
+    const early = this.startLlm
+    if (early) { report(5, 70, 'Comparing voices'); await this.cluster(); this.killWorker(); report(4, 72, 'Loading the translation model'); early() }
+    prog()
     await this.mt
     if (this.failed) throw this.failed
     if (this.stopped) return
-    report(5, 76, 'Comparing voices')
-    await this.cluster()
+    if (!early) { report(5, 76, 'Comparing voices'); await this.cluster() }
     this.dirty = true; clearTimeout(this.save); this.save = null; this.settled = total; await this.persist()
     this.killWorker()                                  // free memory before the language model writes
     await this.write(report)
@@ -232,7 +237,7 @@ export async function writeDocs(s: Session, id: string, gen: Generate | null, re
   report(9, 99, 'Saving the documents')
 }
 /** The small model translates well but misstates who did what, so with it the notes keep the exact sentences. */
-const canSummarise = (id: string | null) => id === 'notes-standard'
+const canSummarise = (id: string | null) => id === 'notes-standard' || id === 'notes-gemma'
 const touched = (a: ActionItem) => a.status !== 'New' || a.comments.length > 0 || !!a.assignedTo || !!a.manual || !!a.completedAt
-export async function notesModel(s: Session): Promise<Generate | null> { const p = await s.prefs(), id = TIERS[p.tier].llm; return p.useNotesModel && canSummarise(id) && (await isInstalled(id)) ? loadLlm(id, p.threads || defaultThreads()) : null }
+export async function notesModel(s: Session, langs: string[]): Promise<Generate | null> { const p = await s.prefs(), id = llmFor(langs, p.tier); return p.useNotesModel && canSummarise(id) && (await isInstalled(id)) ? loadLlm(id, p.threads || defaultThreads()) : null }
 export { freeLlm }

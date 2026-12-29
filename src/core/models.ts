@@ -17,12 +17,14 @@ export const TIERS: Record<Tier, { name: string; whisper: string; llm: string; a
   balanced: { name: 'Balanced', whisper: 'whisper-small', llm: 'notes-standard', about: 'Recommended for most Windows laptops with 8 GB of memory or more. Better translation and better notes.' },
   high: { name: 'High Accuracy', whisper: 'whisper-medium', llm: 'notes-standard', about: 'Best result for Arabic, Urdu, Hindi and other languages. Needs 16 GB of memory. Those languages can take longer to process than the meeting lasted.' },
 }
-/** Which packs a meeting in these languages needs, and which only improve it. */
-/** The Windows installer holds Whisper Base. Balanced uses it until the better Whisper Small has been added. */
-let noSmall = false
 const desktop = () => !!(globalThis as any).mmaiDesktop
+/** Windows has a stronger set for Urdu: its own speech model with a dictionary, a second opinion from Whisper, and a larger translator. */
+export const urduPlus = (langs: string[], tier: Tier) => desktop() && tier !== 'light' && langs.includes('ur')
+export const llmFor = (langs: string[], tier: Tier) => (urduPlus(langs, tier) ? 'notes-gemma' : TIERS[tier].llm)
+/** Which packs a meeting in these languages needs, and which only improve it. */
 export function packsFor(langs: [string, string], tier: Tier) {
-  const t = tier === 'balanced' && noSmall ? { ...TIERS.balanced, whisper: 'whisper-base' } : TIERS[tier]
+  const t = TIERS[tier]
+  if (urduPlus(langs, tier)) return { required: ['speakers', ...(langs.some(senseSupports) ? ['sense'] : []), 'whisper-small', 'omni-urdu', 'notes-gemma'], optional: [] as string[] }
   const allSense = langs.every(senseSupports)
   const required = ['speakers', ...(langs.some(senseSupports) ? ['sense'] : []), ...(allSense ? [] : [t.whisper])]
   const foreignSense = langs.some(l => senseSupports(l) && l !== 'en')
@@ -30,7 +32,7 @@ export function packsFor(langs: [string, string], tier: Tier) {
   if (foreignSense) required.push(t.llm)
   return { required, optional: foreignSense || tier === 'light' ? [] : [t.llm] }
 }
-export const packLanguages = (id: string) => (id === 'sense' ? LANGUAGES.filter(l => senseSupports(l.code)).map(l => l.name) : id.startsWith('whisper') ? LANGUAGES.map(l => l.name) : [])
+export const packLanguages = (id: string) => (id === 'sense' ? LANGUAGES.filter(l => senseSupports(l.code)).map(l => l.name) : id === 'omni-urdu' ? ['Urdu'] : id.startsWith('whisper') ? LANGUAGES.map(l => l.name) : [])
 
 const DB = 'mmai-models'
 const db = () => openDb(DB, 1, d => { d.createObjectStore('parts'); d.createObjectStore('installed', { keyPath: 'id' }) })
@@ -49,7 +51,6 @@ export async function states(): Promise<PackState[]> {
       const got = all.filter(x => have.has(x.k)), rec = (inst as any[]).find(x => x.id === pack.id && x.version === pack.version)
       return { pack, status: got.length === all.length && rec ? 'installed' : got.length ? 'partial' : 'missing', have: got.reduce((a, b) => a + b.size, 0), verifiedAt: rec?.verifiedAt, importOnly: !!m.hosted && !m.hosted.includes(pack.id) } as PackState
     })
-    noSmall = desktop() && list.some(x => x.pack.id === 'whisper-small' && x.status !== 'installed')
     return list
   } finally { d.close() }
 }

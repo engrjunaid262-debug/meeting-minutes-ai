@@ -93,7 +93,7 @@ app.whenReady().then(() => {
   ses.setPermissionRequestHandler((wc, p, cb, d) => cb(allow.has(p) && !(p === 'media' && (d.mediaTypes || []).includes('video'))))
   ses.setPermissionCheckHandler((wc, p) => allow.has(p))
   ses.setSpellCheckerEnabled(false)
-  win = new BrowserWindow({ width: 1320, height: 860, minWidth: 380, minHeight: 560, backgroundColor: '#f2f5f9', title: 'Meeting Minutes AI', icon: path.join(ROOT, 'icons/icon-512.png'), show: false, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, spellcheck: false } })
+  win = new BrowserWindow({ width: 1320, height: 860, minWidth: 380, minHeight: 560, backgroundColor: '#f2f5f9', title: 'Meeting Minutes AI', icon: path.join(ROOT, 'icons/icon-512.png'), show: false, webPreferences: { additionalArguments: ['--mm-memory=' + (require('node:os').totalmem() / 1e9).toFixed(1)], preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, spellcheck: false } })
   win.once('ready-to-show', () => win.show())
   win.webContents.on('will-prevent-unload', e => { if (dialog.showMessageBoxSync(win, { type: 'warning', buttons: ['Keep working', 'Close anyway'], defaultId: 0, cancelId: 0, title: 'Meeting Minutes AI', message: 'A meeting is being recorded or processed.', detail: 'What has been recorded so far is saved. If you close now, you can continue later.' }) === 1) e.preventDefault() })
   win.webContents.on('will-navigate', (e, u) => { if (!u.startsWith('app://mm/')) e.preventDefault() })

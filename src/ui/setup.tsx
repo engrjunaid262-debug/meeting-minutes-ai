@@ -8,6 +8,7 @@ import { clock, speakerLabel } from '../core/notes'
 import { langName, pairProblem } from '../engine/languages'
 import { Btn, Card, Do, Field, Icon, Input, LangPicker, Loading, Note, Page, Tag, mb, useApp, useLoad, go } from './lib'
 import { live } from './live'
+import { installer } from './setup-models'
 import { useLive } from './app'
 
 const TYPES = ['Internal meeting', 'Management meeting', 'Production meeting', 'Quality control meeting', 'Technical meeting', 'Project review', 'Procurement meeting', 'Commercial negotiation', 'Supplier meeting', 'Customer meeting', 'Financial meeting', 'Board meeting', 'Other']
@@ -16,9 +17,11 @@ const person = (company = ''): Participant => ({ id: uid(), name: '', company, d
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 export function MissingNote({ langs }: { langs: [string, string] }) {
-  const { prefs } = useApp(); const [p, setP] = useState<Pack[] | null>(null)
+  const { prefs } = useApp(); const [p, setP] = useState<Pack[] | null>(null), [inst, setInst] = useState(installer.get())
+  useEffect(() => installer.sub(() => setInst(installer.get())), [])
   useEffect(() => { let on = true; if (pairProblem(...langs)) { setP([]); return } states().then(() => missingPacks(packsFor(langs, prefs.tier).required)).then(x => on && setP(x), () => on && setP([])); return () => { on = false } }, [langs.join(), prefs.tier])
-  return p?.length ? <Note kind="warn">These languages need {mb(p.reduce((a, x) => a + x.size, 0))} of models that are not installed yet: {p.map(x => x.name).join(', ')}. <a href={`#models`}>Install them</a>. You can record now and process the meeting later.</Note> : null
+  return p?.length ? <Note kind="warn">These languages need {mb(p.reduce((a, x) => a + x.size, 0))} of models that are not installed yet: {p.map(x => x.name).join(', ')}. {p.some(x => x.id === 'notes-gemma') && 'The Urdu set is large, but gives much better English. '}You can record now and process the meeting later. <Btn disabled={!!inst.run} onClick={() => { void installer.start(p.map(x => x.id)).then(ok => ok && setP([])) }}>{inst.run ? inst.run.what : 'Install now'}</Btn>{inst.error && <span class="err">{inst.error}</span>}</Note>
+    : langs.includes('ur') && !(globalThis as any).mmaiDesktop ? <Note kind="warn">Urdu is weak in this version. The Windows program has a much stronger Urdu set.</Note> : null
 }
 
 export function MeetingForm({ id }: { id?: string }) {
@@ -106,6 +109,6 @@ export function Record({ id }: { id: string }) {
       {!m.audio.samples && <label class="btn">Use an existing audio file<input type="file" accept="audio/*,video/mp4" hidden onChange={async e => { const f = e.currentTarget.files?.[0]; if (!f) return; try { toast('Reading the audio file'); await importAudio(s, id, f); go(`meeting/${id}`); void live.process(s, id) } catch (x: any) { toast(x.message, true) } }} /></label>}</Card>}
     {mine && <Card title="Live English transcript" right={L.info?.threads === 1 ? <Tag k="warn">Slow mode</Tag> : null}>
       {L.engine && <p class="sub"><span class="spin" /> {L.engine}. Recording is already running.</p>}{L.engineError && <Note kind="warn">{L.engineError} Recording continues, and the transcript can be made afterwards.</Note>}
-      <div class="livebox" ref={box} aria-live="off">{L.segs.slice(-60).map(x => <div key={x.id} class={`seg ${x.uncertain ? 'unsure' : ''}`}><span class="sub">{clock(x.start)}</span><div><div class="sp">{speakerLabel(m, x.spk)} <Tag>{langName(x.lang)}</Tag></div><div class="tx">{x.text || 'Translating…'}</div></div></div>)}{!L.segs.length && !L.engine && !L.engineError && <p class="sub">{liveText ? 'Text appears a few seconds after people speak.' : 'The live transcript is off. The full transcript is made after the meeting.'}</p>}</div></Card>}
+      <div class="livebox" ref={box} aria-live="off">{L.segs.slice(-60).map(x => <div key={x.id} class={`seg ${x.uncertain ? 'unsure' : ''}`}><span class="sub">{clock(x.start)}</span><div><div class="sp">{speakerLabel(m, x.spk)} <Tag>{langName(x.lang)}</Tag></div><div class="tx">{x.text || x.rough || 'Translating…'}</div></div></div>)}{!L.segs.length && !L.engine && !L.engineError && <p class="sub">{liveText ? 'Text appears a few seconds after people speak.' : 'The live transcript is off. The full transcript is made after the meeting.'}</p>}</div></Card>}
   </div></div>
 }

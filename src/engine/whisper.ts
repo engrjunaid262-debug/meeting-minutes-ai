@@ -6,6 +6,7 @@ export type OrtLike = Pick<typeof Ort, 'InferenceSession' | 'Tensor'>
 export interface AsrResult {
   text: string          // English, or empty when `original` still has to be translated
   original?: string     // wording in the spoken language, when it was recognised separately
+  rough?: string        // a quick English version from a second model, shown until the translation is ready
   lang: string          // the selected language (app code) this piece was recognised as
   langProb: number      // probability of that language within the selected pair
   avgLogProb: number

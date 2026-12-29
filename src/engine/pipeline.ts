@@ -6,7 +6,7 @@ import type { Recognizer } from './recognizer'
 
 export interface RawSegment {
   start: number; end: number          // seconds
-  text: string; original?: string; lang: string; langProb: number; conf: number
+  text: string; original?: string; rough?: string; lang: string; langProb: number; conf: number
   uncertain: boolean; reasons: string[]
   emb: Float32Array | null
 }
@@ -84,7 +84,7 @@ export class Pipeline {
       if (t.overlap > 0.3) reasons.push('People speaking at the same time')
       if (g.p !== undefined && g.p < 0.7) reasons.push('Language not certain')
       const emb = this.spk ? await embed(this.ort, this.spk, this.slice(g.s, g.e, 0)) : null
-      out.push({ start: g.s / SR, end: g.e / SR, text: r.text, original: r.original, lang: r.lang, langProb: g.p || r.langProb, conf: Math.exp(r.avgLogProb), uncertain: reasons.length > 0, reasons: [...new Set(reasons)], emb })
+      out.push({ start: g.s / SR, end: g.e / SR, text: r.text, original: r.original, rough: r.rough, lang: r.lang, langProb: g.p || r.langProb, conf: Math.exp(r.avgLogProb), uncertain: reasons.length > 0, reasons: [...new Set(reasons)], emb })
     }
     this.queue.shift()
     this.trim()

@@ -84,7 +84,7 @@ function DocTab({ m, kind, doc, actions, edit, segs }: { m: Meeting; kind: 'note
   const regen = async () => {
     if (doc?.editedAt && !(await ask({ title: 'Replace your edits?', text: 'You changed this document by hand. Regenerating writes it again from the transcript.', ok: 'Regenerate' }))) return
     if (live.busy()) throw new Error('Wait until the current meeting has finished.')
-    setBusy('Loading'); try { const g = await notesModel(s).catch(() => null); await writeDocs(s, m.id, g, (_a, _b, d) => setBusy(d), kind === 'mom' ? 'mom' : undefined); toast(kind === 'mom' ? 'Minutes regenerated' : 'Notes, minutes and actions regenerated') } finally { setBusy('') }
+    setBusy('Loading'); try { const g = await notesModel(s, [m.info.lang1, m.info.lang2]).catch(() => null); await writeDocs(s, m.id, g, (_a, _b, d) => setBusy(d), kind === 'mom' ? 'mom' : undefined); toast(kind === 'mom' ? 'Minutes regenerated' : 'Notes, minutes and actions regenerated') } finally { setBusy('') }
   }
   if (!doc) return <Card><Empty action={edit && segs.length > 0 && <Do kind="primary" run={regen}>Prepare documents now</Do>}>{busy || 'This document appears once the recording has been processed.'}</Empty></Card>
   const table = actions.filter(a => a.kind === 'action'), full = kind === 'notes'

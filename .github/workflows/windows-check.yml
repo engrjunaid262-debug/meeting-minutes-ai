@@ -5,7 +5,7 @@ permissions: { contents: read }
 jobs:
   check:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,12 +23,12 @@ jobs:
       - name: Start the app and use it
         shell: pwsh
         run: |
-          mkdir t | Out-Null; cd t; npm init -y | Out-Null; npm i playwright@1 | Out-Null
+          mkdir t | Out-Null; cd t; copy ..\tests\ur_en.wav C:\ur_en.wav; npm init -y | Out-Null; npm i playwright@1 | Out-Null
           @'
           const { chromium } = require('playwright'), { spawn } = require('child_process'), path = require('path')
           const exe = path.join(process.env.LOCALAPPDATA, 'Programs', 'Meeting Minutes AI', 'Meeting Minutes AI.exe')
           ;(async () => {
-            spawn(exe, ['--remote-debugging-port=9333', '--use-fake-device-for-media-stream'], { stdio: 'ignore', detached: true }).unref()
+            spawn(exe, ['--remote-debugging-port=9333', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=C:\\ur_en.wav%noloop'], { stdio: 'ignore', detached: true }).unref()
             let b; for (let i = 0; i < 40 && !b; i++) { await new Promise(r => setTimeout(r, 1500)); b = await chromium.connectOverCDP('http://127.0.0.1:9333').catch(() => null) }
             if (!b) throw new Error('the app did not start')
             const p = b.contexts()[0].pages()[0]; p.setDefaultTimeout(20000)
@@ -41,11 +41,17 @@ jobs:
             await p.waitForSelector('.pill.wait'); const t = Date.now(); let last = ''
             while (await p.locator('.pill.wait').count()) { const s = await p.locator('.pill.wait').innerText().catch(() => ''); if (s !== last) console.log(Math.round((Date.now() - t) / 1000) + ' s', last = s); if (Date.now() - t > 6e5) throw new Error('model setup took too long'); if (/not finished/.test(s)) throw new Error(await p.locator('.note.bad').innerText()); await p.waitForTimeout(3000) }
             await p.evaluate(() => { location.hash = 'models' }); await p.waitForTimeout(1500); console.log(await p.locator('.note').first().innerText())
-            await p.evaluate(() => { location.hash = 'new' }); await p.fill('input[name=title]', 'Windows check'); await p.getByText('Save and go to recording').click()
-            await p.getByText('Start Recording').click(); await p.waitForTimeout(12000); console.log('recording time', await p.locator('.clock').innerText())
-            await p.getByRole('button', { name: 'Stop', exact: true }).click(); await p.getByRole('button', { name: 'Stop recording' }).click(); await p.waitForTimeout(2000)
-            for (let i = 0; i < 200 && await p.locator('.stages').count(); i++) await p.waitForTimeout(1000)
-            console.log('after recording:', (await p.locator('main').innerText()).slice(0, 400))
+            await p.evaluate(() => { location.hash = 'new' }); const l2 = p.locator('#l2'); await l2.click(); await l2.fill('Urdu'); await p.locator('[role=option]').first().click()
+            const u = Date.now(); await p.getByRole('button', { name: 'Install now' }).click()
+            while (await p.locator('.note').count()) { if (await p.locator('.note .err').count()) throw new Error(await p.locator('.note .err').innerText()); if (Date.now() - u > 12e5) throw new Error('Urdu setup took too long'); await p.waitForTimeout(2000) }
+            console.log('Urdu set installed in', Math.round((Date.now() - u) / 1000), 's; memory', await p.evaluate(() => window.mmaiDesktop.memoryGB), 'GB')
+            await p.fill('input[name=title]', 'Windows check'); await p.getByText('Save and go to recording').click()
+            await p.getByText('Start Recording').click(); await p.waitForTimeout(23000); console.log('recording time', await p.locator('.clock').innerText())
+            await p.getByRole('button', { name: 'Stop', exact: true }).click(); await p.getByRole('button', { name: 'Stop recording' }).click(); await p.waitForTimeout(2000); const w = Date.now()
+            for (let i = 0; i < 600 && await p.locator('.stages').count(); i++) await p.waitForTimeout(1000)
+            console.log('processing took', Math.round((Date.now() - w) / 1000), 's:', (await p.locator('main').innerText()).slice(0, 400))
+            const m = p.url().split('#')[1]; await p.evaluate(h => { location.hash = h }, m + '/transcript'); await p.waitForTimeout(3000); const tr = await p.locator('main').innerText(); console.log(tr)
+            if (!/[\u0600-\u06ff]{3}/.test(tr) || !/furnace/i.test(tr)) throw new Error('Urdu was not recognised')
             console.log('microphone permission:', await p.evaluate(() => window.mmaiDesktop.micStatus()))
             const r = await p.evaluate(() => window.mmaiDesktop.schedule('check', [{ id: 1, at: Date.now() + 36e5, title: 'Meeting Minutes AI', body: 'You have an upcoming action reminder.' }])); console.log('Windows reminder:', JSON.stringify(r))
             process.exit(0)

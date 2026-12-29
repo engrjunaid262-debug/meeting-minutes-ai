@@ -30,8 +30,9 @@ export async function loadLlm(id: string, threads: number): Promise<Generate> {
   await c.ready
   return (system, user, maxTokens) => {
     const run = async () => {
-      const prompt = `<|im_start|>system\n${system}<|im_end|>\n<|im_start|>user\n${user.replace(/<\|/g, '< |')}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n`
-      const r = await c.w.createCompletion({ prompt, max_tokens: maxTokens, temperature: 0, stop: ['<|im_end|>'] } as any)
+      const gemma = id === 'notes-gemma'
+      const prompt = gemma ? `<|turn>system\n${system}<turn|>\n<|turn>user\n${user.replace(/<\||\|>/g, ' ')}<turn|>\n<|turn>model\n` : `<|im_start|>system\n${system}<|im_end|>\n<|im_start|>user\n${user.replace(/<\|/g, '< |')}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n`
+      const r = await c.w.createCompletion({ prompt, max_tokens: maxTokens, temperature: 0, stop: [gemma ? '<turn|>' : '<|im_end|>'] } as any)
       return (r as any).choices[0].text as string
     }
     const p = lane.then(run, run)

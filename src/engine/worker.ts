@@ -3,6 +3,7 @@
 import * as ort from 'onnxruntime-web/wasm'
 import { Whisper } from './whisper'
 import { SenseVoice } from './sensevoice'
+import { Omni } from './omni'
 import { Recognizer } from './recognizer'
 import { Pipeline, type RawSegment } from './pipeline'
 import { clusterSpeakers } from './diarize'
@@ -11,6 +12,7 @@ export interface InitMsg {
   t: 'init'; base: string; threads: number; langs: [string, string]; prompt?: string; translateLater: boolean; keepOriginal: boolean; startSample: number
   seg: Uint8Array; spk: Uint8Array
   sense?: { model: Uint8Array; tokens: string; cmvn: string }
+  omni?: { model: Uint8Array; tokens: string; words: string; own: string[] }
   whisper?: { encoder: Uint8Array; decoder: Uint8Array; tokens: string; dims: { layers: number; state: number; ctx: number } }
 }
 type In = InitMsg | { t: 'audio'; pcm: Int16Array } | { t: 'flush' } | { t: 'cluster'; items: { emb: Float32Array | null; dur: number }[]; count: number; id: number }
@@ -50,7 +52,8 @@ async function handle(m: In) {
     const spk = await ort.InferenceSession.create(m.spk, so)
     const sense = m.sense ? await SenseVoice.create(ort as any, m.sense, so) : null
     const whisper = m.whisper ? await Whisper.create(ort as any, m.whisper, m.whisper.dims, so) : null
-    pipe = new Pipeline(ort as any, new Recognizer(sense, whisper, m), seg, spk, { langs: m.langs }, m.startSample)
+    const omni = m.omni ? await Omni.create(ort as any, m.omni, so) : null
+    pipe = new Pipeline(ort as any, new Recognizer(sense, whisper, m, omni), seg, spk, { langs: m.langs }, m.startSample)
     post({ t: 'ready', threads: ort.env.wasm.numThreads! })
   } else if (m.t === 'audio') {
     const x = new Float32Array(m.pcm.length)

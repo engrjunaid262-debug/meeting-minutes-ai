@@ -6,7 +6,7 @@
 
 **The live transcript is behind.** Recording is not affected. The first text appears about 15 to 30 seconds after the start, because the models load first. On slower computers switch the live transcript off and process afterwards, or choose Lightweight.
 
-**Arabic, Urdu, Hindi and similar languages are inaccurate.** Use High Accuracy, place the microphone close to the speakers, and correct the flagged sentences. English and Chinese are much stronger. High Accuracy can take longer than the meeting itself.
+**Arabic, Urdu, Hindi and similar languages are inaccurate.** For Urdu on Windows, press **Install now** on the New Meeting page after choosing Urdu; this adds a much stronger set (4 GB). For the others use High Accuracy. In every case place the microphone close to the speakers, and correct the flagged sentences. English and Chinese are much stronger. High Accuracy can take longer than the meeting itself.
 
 **Names or technical words are wrong.** Add them under "Names and technical terms" in the meeting details. For Chinese, write the pair, for example `铸件 casting`. Then correct the transcript and press Regenerate in Detailed Notes.
 

@@ -21,7 +21,7 @@ export interface Meeting {
 }
 export interface Segment {
   id: string; start: number; end: number; spk: number; text: string; original?: string; lang: string
-  conf: number; uncertain: boolean; reasons: string[]; edited?: boolean; reviewed?: boolean; pendingMt?: boolean
+  conf: number; uncertain: boolean; reasons: string[]; edited?: boolean; reviewed?: boolean; pendingMt?: boolean; rough?: string
 }
 export interface Due {
   date: string | null; time: string | null; raw: string; needsConfirm: boolean; reason: string; alternatives?: string[]

@@ -32,6 +32,7 @@ Tests ran on a Linux computer with 4 processor cores, in Chromium 1243 and in th
 ## Weak results
 
 - **Urdu** (Whisper Small): the right language was found, but translation had serious errors. Example: "We will finish this work in two weeks" became "They will complete this task in the hospital". Arabic had similar errors. High Accuracy was better, but slower than real time, and still imperfect. The app marks every sentence in these languages for review.
+- **Urdu set in Windows 1.1.0** (Omnilingual ASR 1B, Whisper Small, Gemma 4 E2B): 36 computer-spoken factory sentences, judged by reading. About 23 had the right English, against about 9 with Whisper Small alone. Word errors in the Urdu text were about 15% on the 20 sentences used for tuning and 25% on 16 others. Numbers, and less common words, are the most frequent mistakes. No recordings of real people were available, so real meetings can be better or worse.
 - **Chinese**: similar-sounding words are sometimes confused, for example the word for casting. The app gives the translator a list of foundry terms when the meeting title, subject, agenda or company mentions casting, moulds, metal or machining.
 - **Wrong language selected:** if people speak a language that was not chosen, the text is nonsense. Most such sentences are marked, not all. Check the two languages before recording.
 - The small language model wrote summaries that nobody had said, so it is no longer used for summaries. The larger model's summaries pass through checks, but these cannot catch every wrong wording. Review before approval.

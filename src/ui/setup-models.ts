@@ -37,6 +37,6 @@ export const installer = {
 export async function autoSetup(tier: Tier): Promise<boolean> {
   if (platform() !== 'desktop') return false
   await states()
-  const ids = [...new Set([...packsFor(['en', 'zh-Hans'], tier).required, 'whisper-base'])]
+  const ids = packsFor(['en', 'zh-Hans'], tier).required
   return (await missingPacks(ids)).length ? installer.start(ids) : false
 }

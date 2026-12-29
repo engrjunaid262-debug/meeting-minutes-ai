@@ -10,6 +10,7 @@ There are two ways. Both keep every meeting on your computer.
 4. Open **Meeting Minutes AI** from the Start Menu or the desktop.
 5. Create the first account. Save the recovery key somewhere safe. It is the only way back in if you forget the password.
 6. Stay connected to the internet. The app sets up its language models by itself: about 1.5 GB of models is downloaded once and checked. A stopped download continues where it was. The top bar shows the progress. When it says **Ready for offline use**, the internet is no longer needed.
+   For meetings in Urdu, choose Urdu on the New Meeting page and press **Install now**. This downloads another 4 GB once. The computer needs 8 GB of memory, better 16 GB.
 7. Make a one-minute test recording before your first real meeting. If Windows asks about the microphone, allow it. If nothing is heard, see TROUBLESHOOTING.md.
 
 **No internet on that computer, or a firewall blocks the download?** The models come from public pages on github.com, githubusercontent.com, docker.io and docker.com. Ask IT to allow these, or copy `sense` and the `notes-standard` files (1of3, 2of3, 3of3), plus `whisper-base` for other languages, from the `Model files` folder and choose them under **Language & AI Models, Import without internet**.

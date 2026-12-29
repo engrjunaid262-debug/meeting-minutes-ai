@@ -1,18 +1,21 @@
 /** The only network access in the whole program: the one-time download of public models, when the app asks for a part
  *  that is not inside the installer. It only ever downloads. Nothing about the user or a meeting is sent. The app checks every part's SHA-256. */
 const https = require('node:https'), tls = require('node:tls'), fs = require('node:fs'), path = require('node:path'), { Worker } = require('node:worker_threads')
-const PART = 45000000, HOST = 'registry-1.docker.io', REPO = 'ai/qwen3'
+const PART = 45000000, HOST = 'registry-1.docker.io'
 const MODELS = {
+  'notes-gemma': { repo: 'ai/gemma4', size: 2620370976, sha: 'e531007218dfab990486a5de7676a6932d6ea8dea233d1f698d7c21cf8a16889' },
   'notes-compact': { size: 396705472, sha: 'ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a' },
   'notes-standard': { size: 1107409472, sha: 'b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897' },
 }
 const GH = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/'
 const ARCHIVES = {
   sense: { file: 'sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2', size: 163002883, files: { 'model.int8.onnx': { as: 'sense.model.onnx' } } },
+  'omni-urdu': { file: 'sherpa-onnx-omnilingual-asr-1600-languages-1B-ctc-int8-2025-11-12.tar.bz2', size: 786404815, files: { 'model.int8.onnx': { as: 'omni-urdu.model.onnx' }, 'tokens.txt': { as: 'omni-urdu.tokens.txt' } } },
+  'whisper-small': { file: 'sherpa-onnx-whisper-small.tar.bz2', size: 639387718, files: { 'small-encoder.int8.onnx': { as: 'whisper-small.encoder.onnx' }, 'small-tokens.txt': { as: 'whisper-small.tokens.txt' }, 'small-decoder.int8.onnx': { as: 'whisper-small.decoder.onnx', delta: ["CAcSDW9ubngucXVhbnRpemUaBTAuMS4wOuKm83wKQxISL0NvbnN0YW50X291dHB1dF8wGgkvQ29uc3RhbnQiCA==",[64,261935491],"EgFDCgMIgAZaOgoXaW5fbl9sYXllcl9zZWxmX3ZfY2FjaGUSHwodCAESGQoCCAwKCRIHbl9hdWRpbwoDEgFDCgMIgAZaMgoPbl9sYXllcl9jcm9zc19rEh8KHQgBEhkKAggMCgkSB25fYXVkaW8KAxIBVAoDCIAGWjIKD24=",[261935680,218],"EgFDCgMIgAZiWwoYb3V0X25fbGF5ZXJfc2VsZl92X2NhY2hlEj8KPQgBEjkKAggMCikSJ1NjYXR0ZXJORG91dF9uX2xheWVyX3NlbGZfdl9jYWNoZV9kaW1fMQoDEgFDCgMIgAZCAhANch8KCm9ubnguaW5mZXISEW9ubnhydW50aW1lLnF1YW50"] } } },
   'whisper-base': { file: 'sherpa-onnx-whisper-base.tar.bz2', size: 207557382, files: { 'base-encoder.int8.onnx': { as: 'whisper-base.encoder.onnx' }, 'base-decoder.int8.onnx': { as: 'whisper-base.decoder.onnx', delta: ["CAcSDW9ubngucXVhbnRpemUaBTAuMS4wOrjnnj4KQxISL0NvbnN0YW50X291dHB1dF8wGgkvQ29uc3RhbnQiCA==",[64,130527705],"EgFDCgMIgARaOgoXaW5fbl9sYXllcl9zZWxmX3ZfY2FjaGUSHwodCAESGQoCCAYKCRIHbl9hdWRpbwoDEgFDCgMIgARaMgoPbl9sYXllcl9jcm9zc19rEh8KHQgBEhkKAggGCgkSBw==",[130527872,240],"EgFDCgMIgARiWwoYb3V0Xw==",[130528128,77],"EgFDCgMIgARCAhANch8KCm9ubnguaW5mZXISEW9ubnhydW50aW1lLnF1YW50"] } } },
 }
 const okHost = h => /(^|\.)(docker\.io|docker\.com|githubusercontent\.com)$/.test(h) || h === 'github.com'
-let agent, token = '', until = 0
+let agent; const tokens = {}
 const getAgent = () => (agent ??= new https.Agent({ keepAlive: true, proxyEnv: process.env, ca: [...new Set([...tls.getCACertificates('default'), ...tls.getCACertificates('system')])] }))
 function get(url, headers, limit, signal, hops = 0) {
   return new Promise((ok, no) => {
@@ -37,11 +40,12 @@ async function fetchPart(rel, signal) {
   if (!s) return null
   const from = +m[2] * PART, to = Math.min(s.size, from + PART) - 1
   if (from >= s.size) return null
-  if (Date.now() > until) {
-    const j = JSON.parse((await get(`https://auth.docker.io/token?service=registry.docker.io&scope=repository:${REPO}:pull`, {}, 1e5, signal)).toString())
-    token = j.token; until = Date.now() + Math.max(30, (j.expires_in || 60) - 30) * 1000
+  const repo = s.repo || 'ai/qwen3'
+  if (!(tokens[repo]?.until > Date.now())) {
+    const j = JSON.parse((await get(`https://auth.docker.io/token?service=registry.docker.io&scope=repository:${repo}:pull`, {}, 1e5, signal)).toString())
+    tokens[repo] = { token: j.token, until: Date.now() + Math.max(30, (j.expires_in || 60) - 30) * 1000 }
   }
-  const b = await get(`https://${HOST}/v2/${REPO}/blobs/sha256:${s.sha}`, { Authorization: `Bearer ${token}`, Range: `bytes=${from}-${to}` }, to - from + 1, signal)
+  const b = await get(`https://${HOST}/v2/${repo}/blobs/sha256:${s.sha}`, { Authorization: `Bearer ${tokens[repo].token}`, Range: `bytes=${from}-${to}` }, to - from + 1, signal)
   if (b.length !== to - from + 1) throw new Error('Incomplete part')
   return b
 }
