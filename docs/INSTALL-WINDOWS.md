@@ -26,4 +26,6 @@ This needs the app to be placed on an HTTPS address first. See HOSTING.md.
 2. Press **Install application** at the top of the page, or the install icon in the address bar.
 3. Open it from the Start Menu, create your account, and install the models once while online.
 
+The web address holds the Lightweight models only, because of the host's size limit. The Windows program from section A uses the larger Balanced models and gives better translation and notes.
+
 The installer and the web app each have their own storage. To move meetings from one to the other, use **Backup & Restore**.

@@ -10,4 +10,5 @@ self.addEventListener('fetch', e => {
   if (rel.startsWith('api/') || (rel.startsWith('models/') && rel !== 'models/manifest.json')) return
   e.respondWith((async () => { const c = await caches.open(V); const hit = await c.match(e.request.mode === 'navigate' ? './' : new URL(rel, self.registration.scope).href, { ignoreVary: true }); return isolate(hit ?? (await fetch(e.request))) })())
 })
+self.addEventListener('message', e => { if (e.data === 'start-if-alone') e.waitUntil((async () => { if ((await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).length <= 1) await self.skipWaiting() })()) })
 self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil((async () => { const w = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); if (w[0]) return w[0].focus(); return self.clients.openWindow('./#reminders') })()) })

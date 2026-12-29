@@ -7,7 +7,7 @@ const copies: [string, string][] = [['onnxruntime-web/dist/ort-wasm-simd-threade
 const finish: Plugin = { name: 'finish', closeBundle() {
   for (const [a, b] of copies) { const t = path.join('dist', b); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.copyFileSync(path.join('node_modules', a), t) }
   for (const f of fs.readdirSync('dist/assets')) if (/^ort-wasm.*\.wasm$/.test(f)) fs.rmSync(path.join('dist/assets', f)) // served from ort/ instead
-  fs.mkdirSync('dist/models', { recursive: true }); fs.copyFileSync('scripts/models-manifest.json', 'dist/models/manifest.json')
+  fs.mkdirSync('dist/models', { recursive: true }); { const m = JSON.parse(fs.readFileSync('scripts/models-manifest.json', 'utf8')); if (process.env.MM_HOSTED) m.hosted = process.env.MM_HOSTED.split(','); fs.writeFileSync('dist/models/manifest.json', JSON.stringify(m, null, 1)) } // MM_HOSTED: the models a small web host holds
   const files: string[] = []; const walk = (d: string) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) f.isDirectory() ? walk(path.join(d, f.name)) : files.push(path.relative('dist', path.join(d, f.name)).replace(/\\/g, '/')) }; walk('dist')
   const list = files.filter(f => f !== 'sw.js' && f !== 'index.html' && !f.endsWith('.map') && (!f.startsWith('models/') || f === 'models/manifest.json')), h = createHash('sha256'); [...list, 'index.html'].sort().forEach(f => h.update(f).update(fs.readFileSync(path.join('dist', f))))
   fs.writeFileSync('dist/sw.js', fs.readFileSync('sw.template.js', 'utf8').replace('__VERSION__', 'mmai-' + h.digest('hex').slice(0, 12)).replace('__FILES__', JSON.stringify(['./', ...list])))

@@ -18,7 +18,7 @@ export function micError(e: any): string {
   switch (e?.name) {
     case 'NotAllowedError': return ios ? 'Microphone access is blocked. Open Settings, find this app or Safari, and allow Microphone. Then try again.' : 'Microphone access is blocked. Click the icon beside the address, allow Microphone, and check Windows Settings, Privacy, Microphone. Then try again.'
     case 'NotFoundError': return 'No microphone was found. Connect one and try again.'
-    case 'NotReadableError': return 'The microphone is being used by another application, such as a call. Close it and try again.'
+    case 'NotReadableError': return ios ? 'Another app or a call is using the microphone. Close it and try again.' : 'Windows could not start the microphone. Check Windows Settings, Privacy & security, Microphone, and turn on every microphone switch, including the one for desktop apps. Close programs that may be using it, such as Teams, Zoom or WhatsApp. Then try again.'
     default: return navigator.mediaDevices ? `The microphone could not start: ${e?.message ?? e}` : 'This page cannot use the microphone. Open the app from its secure (HTTPS) address or the installed app.'
   }
 }

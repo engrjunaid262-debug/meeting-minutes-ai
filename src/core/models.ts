@@ -7,8 +7,9 @@ import { senseSupports } from '../engine/sensevoice'
 export interface Part { f: string; size: number; sha256: string }
 export interface ModelFile { name: string; size: number; parts: Part[] }
 export interface Pack { id: string; name: string; version: string; purpose: string; license: string; source: string; size: number; files: ModelFile[] }
-export interface Manifest { version: string; packs: Pack[] }
-export interface PackState { pack: Pack; status: 'missing' | 'partial' | 'installed'; have: number; verifiedAt?: number }
+/** hosted: set when the web address holds only some of the models. */
+export interface Manifest { version: string; packs: Pack[]; hosted?: string[] }
+export interface PackState { pack: Pack; status: 'missing' | 'partial' | 'installed'; have: number; importOnly?: boolean; verifiedAt?: number }
 export type Tier = 'light' | 'balanced' | 'high'
 
 export const TIERS: Record<Tier, { name: string; whisper: string; llm: string; about: string }> = {
@@ -46,12 +47,14 @@ export async function states(): Promise<PackState[]> {
     const list = m.packs.map(pack => {
       const all = pack.files.flatMap(f => f.parts.map((p, i) => ({ k: pk(pack, f, i), size: p.size })))
       const got = all.filter(x => have.has(x.k)), rec = (inst as any[]).find(x => x.id === pack.id && x.version === pack.version)
-      return { pack, status: got.length === all.length && rec ? 'installed' : got.length ? 'partial' : 'missing', have: got.reduce((a, b) => a + b.size, 0), verifiedAt: rec?.verifiedAt } as PackState
+      return { pack, status: got.length === all.length && rec ? 'installed' : got.length ? 'partial' : 'missing', have: got.reduce((a, b) => a + b.size, 0), verifiedAt: rec?.verifiedAt, importOnly: !!m.hosted && !m.hosted.includes(pack.id) } as PackState
     })
     noSmall = desktop() && list.some(x => x.pack.id === 'whisper-small' && x.status !== 'installed')
     return list
   } finally { d.close() }
 }
+/** An accuracy level can be used when each of its models is installed or can be downloaded here. */
+export const tierReady = (t: Tier, st: PackState[]) => [TIERS[t].whisper, TIERS[t].llm].every(id => { const x = st.find(p => p.pack.id === id); return !!x && (x.status === 'installed' || !x.importOnly) })
 export async function missingPacks(ids: string[]) { const s = await states(); return ids.map(i => s.find(x => x.pack.id === i)!).filter(x => x && x.status !== 'installed').map(x => x.pack) }
 
 const sha = async (b: ArrayBuffer) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', b)))

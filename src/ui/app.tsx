@@ -5,6 +5,7 @@ import { freeLlm } from '../core/llm'
 import { AppCtx, Btn, Icon, Loading, type Ask, type Ctx } from './lib'
 import { Login } from './auth'
 import { live } from './live'
+import { states, tierReady } from '../core/models'
 import { autoSetup, installer } from './setup-models'
 import { Dashboard, History, DocList, Shared } from './home'
 import { MeetingForm, Record } from './setup'
@@ -42,7 +43,11 @@ function Workspace({ s, out }: { s: V.Session; out: () => void }) {
     history.replaceState(null, '', location.pathname); out()
   }, [s, rem])
   useEffect(() => {
-    void reloadPrefs(); rem.start()
+    void (async () => {
+      // a web address that does not hold the larger models starts with Lightweight, so that everything offered can be installed
+      try { const p = await s.prefs(); if (p.tier !== 'light' && !tierReady(p.tier, await states())) await s.setPrefs({ tier: 'light' }) } catch { /* the model page reports it */ }
+      await reloadPrefs()
+    })(); rem.start()
     void s.prefs().then(p => autoSetup(p.tier)).then(done => done && toast('Ready for offline use'), () => {})
     const h = () => { setRoute(location.hash.slice(1)); setMenu(false); window.scrollTo(0, 0) }
     const off = s.onChange(() => { clearTimeout(t); t = setTimeout(() => { void rem.refresh() }, 500) }); let t: any
