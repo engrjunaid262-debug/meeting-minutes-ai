@@ -8,6 +8,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || u.origin !== location.origin) return
   const rel = u.pathname.slice(new URL(self.registration.scope).pathname.length)
   if (rel.startsWith('api/') || (rel.startsWith('models/') && rel !== 'models/manifest.json')) return
+  if (e.request.mode === 'navigate' && rel && rel !== 'index.html') return      // other pages here, such as the Windows download, are not the app
   e.respondWith((async () => { const c = await caches.open(V); const hit = await c.match(e.request.mode === 'navigate' ? './' : new URL(rel, self.registration.scope).href, { ignoreVary: true }); return isolate(hit ?? (await fetch(e.request))) })())
 })
 self.addEventListener('message', e => { if (e.data === 'start-if-alone') e.waitUntil((async () => { if ((await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).length <= 1) await self.skipWaiting() })()) })
