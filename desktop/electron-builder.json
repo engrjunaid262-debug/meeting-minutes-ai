@@ -1,4 +1,58 @@
-{"appId":"pk.qadrigroup.meetingminutes","productName":"Meeting Minutes AI","copyright":"Junaid Shahzad, Qadri Group","directories":{"output":"../release","buildResources":"build"},
-"files":["main.cjs","fetch-models.cjs","extract-model.cjs","preload.cjs","package.json"],"extraResources":[{"from":"../dist","to":"web"},{"from":"models","to":"models"}],
-"electronLanguages":["en-US"],"compression":"normal","win":{"target":[{"target":"nsis","arch":["x64"]}],"icon":"build/icon.png","artifactName":"Meeting-Minutes-AI-Setup-${version}.exe","signAndEditExecutable":true},
-"nsis":{"oneClick":false,"perMachine":false,"allowToChangeInstallationDirectory":true,"createDesktopShortcut":true,"createStartMenuShortcut":true,"shortcutName":"Meeting Minutes AI","deleteAppDataOnUninstall":false,"differentialPackage":false,"license":"build/license.txt"}}
+{
+ "appId": "pk.qadrigroup.meetingminutes",
+ "productName": "Meeting Minutes AI",
+ "copyright": "Junaid Shahzad, Qadri Group",
+ "directories": {
+  "output": "../release",
+  "buildResources": "build"
+ },
+ "files": [
+  "main.cjs",
+  "fetch-models.cjs",
+  "extract-model.cjs",
+  "preload.cjs",
+  "package.json"
+ ],
+ "extraResources": [
+  {
+   "from": "../dist",
+   "to": "web"
+  },
+  {
+   "from": "models",
+   "to": "models"
+  },
+  {
+   "from": "mic/mmrec.exe",
+   "to": "mmrec.exe"
+  }
+ ],
+ "electronLanguages": [
+  "en-US"
+ ],
+ "compression": "normal",
+ "win": {
+  "target": [
+   {
+    "target": "nsis",
+    "arch": [
+     "x64"
+    ]
+   }
+  ],
+  "icon": "build/icon.png",
+  "artifactName": "Meeting-Minutes-AI-Setup-${version}.exe",
+  "signAndEditExecutable": true
+ },
+ "nsis": {
+  "oneClick": false,
+  "perMachine": false,
+  "allowToChangeInstallationDirectory": true,
+  "createDesktopShortcut": true,
+  "createStartMenuShortcut": true,
+  "shortcutName": "Meeting Minutes AI",
+  "deleteAppDataOnUninstall": false,
+  "differentialPackage": false,
+  "license": "build/license.txt"
+ }
+}

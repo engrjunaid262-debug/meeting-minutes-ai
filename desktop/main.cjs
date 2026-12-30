@@ -75,6 +75,31 @@ function schedule(group, jobs) {
 }
 /** The app calls this when a model is stored and checked, so that the unpacked copy does not take up space twice. */
 ipcMain.handle('model-stored', (e, id) => { if (e.senderFrame?.url.startsWith('app://mm/') && Object.hasOwn(ARCHIVES, id)) fs.rmSync(path.join(CACHE, id), { recursive: true, force: true }) })
+/** Second way to record: a small program that talks to Windows sound directly, for microphones that the browser engine cannot open. See mic/mmrec.c. */
+const MMREC = app.isPackaged ? path.join(process.resourcesPath, 'mmrec.exe') : path.join(__dirname, 'mic/mmrec.exe')
+let mic = null
+const micStop = () => { const p = mic; mic = null; if (p) { p.stdin.end(); setTimeout(() => p.kill(), 2000).unref() } }
+const mine = e => !!e.senderFrame && e.senderFrame.url.startsWith('app://mm/')
+ipcMain.handle('mic-stop', e => { if (mine(e)) micStop() })
+ipcMain.handle('mic-open', (e, label) => {
+  if (!mine(e) || process.platform !== 'win32') return { ok: false, log: '' }
+  micStop()
+  return new Promise(ok => {
+    const p = mic = spawn(MMREC, [String(label || '').slice(0, 200)], { windowsHide: true }), to = e.sender
+    let log = '', open = false, odd = null
+    const send = (ch, v) => { if (mic === p && !to.isDestroyed()) to.send(ch, v) }
+    const t = setTimeout(() => { if (!open) { log += 'no\ttime\t0\t\n'; p.kill() } }, 45000)
+    p.stdin.on('error', () => {})
+    p.stderr.on('data', d => {
+      log += d; const m = /^ok\t([^\t]*)\t[^\t]*\t(.*)$/m.exec(log)
+      if (m && !open) { open = true; clearTimeout(t); ok({ ok: true, api: m[1], device: m[2], log }) }
+    })
+    p.stdout.on('data', d => { if (odd) d = Buffer.concat([odd, d]); odd = d.length % 2 ? d.subarray(d.length - 1) : null; send('mic-data', new Uint8Array(d.subarray(0, d.length - (d.length % 2)))) })
+    p.on('error', x => { log += `no\tstart\t${x.code}\t\n` })
+    p.on('close', () => { clearTimeout(t); if (open) send('mic-end', log); else ok({ ok: false, log }); if (mic === p) mic = null })
+  })
+})
+app.on('before-quit', micStop)
 ipcMain.handle('mic-status', () => (process.platform === 'win32' ? systemPreferences.getMediaAccessStatus('microphone') : 'unknown'))
 ipcMain.handle('mic-settings', () => (process.platform === 'win32' ? shell.openExternal('ms-settings:privacy-microphone') : undefined))
 ipcMain.handle('schedule', (e, group, jobs) => {
@@ -96,6 +121,7 @@ app.whenReady().then(() => {
   win = new BrowserWindow({ width: 1320, height: 860, minWidth: 380, minHeight: 560, backgroundColor: '#f2f5f9', title: 'Meeting Minutes AI', icon: path.join(ROOT, 'icons/icon-512.png'), show: false, webPreferences: { additionalArguments: ['--mm-memory=' + (require('node:os').totalmem() / 1e9).toFixed(1)], preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, spellcheck: false } })
   win.once('ready-to-show', () => win.show())
   win.webContents.on('will-prevent-unload', e => { if (dialog.showMessageBoxSync(win, { type: 'warning', buttons: ['Keep working', 'Close anyway'], defaultId: 0, cancelId: 0, title: 'Meeting Minutes AI', message: 'A meeting is being recorded or processed.', detail: 'What has been recorded so far is saved. If you close now, you can continue later.' }) === 1) e.preventDefault() })
+  win.webContents.on('did-start-navigation', d => { if (d.isMainFrame && !d.isSameDocument) micStop() })
   win.webContents.on('will-navigate', (e, u) => { if (!u.startsWith('app://mm/')) e.preventDefault() })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.on('closed', () => { win = null })

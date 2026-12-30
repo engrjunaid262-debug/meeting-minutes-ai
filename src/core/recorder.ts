@@ -9,9 +9,16 @@ async function micProblem(e: any): Promise<string> {
   if (desk() && (e?.name === 'NotReadableError' || e?.name === 'NotAllowedError' || e?.name === 'AbortError')) {
     const st = await desk().micStatus?.().catch(() => '')
     if (st === 'denied' || st === 'restricted') return 'Windows is blocking the microphone. Open Windows Settings, Privacy & security, Microphone, and turn on microphone access, including "Let desktop apps access your microphone". Then try again.'
-    return `Windows could not start any microphone. Close programs that may be using it, such as Teams, Zoom, WhatsApp or a browser call, and check that the microphone works in Windows Settings, System, Sound. If it still fails, restart the computer. Details: ${e?.name}, ${e?.message}`
+    const tried = e?.log ? micCodes(e.log) : ''
+    if (tried.includes('0x80070005')) return `Windows or a security program is refusing the microphone to this app. Open Windows Settings, Privacy & security, Microphone, and turn on "Let desktop apps access your microphone". If it is already on, allow Meeting Minutes AI in the microphone protection of your antivirus. Details: ${tried}`
+    if (tried.includes('0xE0000002')) return `Windows reports no active microphone. Open Windows Settings, System, Sound, and enable or connect a microphone under Input. Details: ${tried}`
+    return `Windows could not start any microphone. Close programs that may be using it, such as Teams, Zoom, WhatsApp or a browser call, and check that the microphone works in Windows Settings, System, Sound. If it still fails, restart the computer. Details: ${e?.name}, ${e?.message}${tried && `. Direct recording: ${tried}`}`
   }
   return micError(e)
+}
+/** Shortens the direct recorder's report to one entry for each way it tried, such as "wasapi 0x80070005". */
+export function micCodes(log: string): string {
+  return [...new Set(log.split('\n').map(l => l.split('\t')).filter(x => x[0] === 'no').map(x => `${x[1]} ${x[2]}`))].slice(0, 8).join(', ')
 }
 export function micError(e: any): string {
   const ios = /iPhone|iPad/.test(navigator.userAgent)
@@ -36,6 +43,8 @@ export class Recorder {
   private writes: Promise<void> = Promise.resolve()
   private gapFrom = 0
   private writing = 0
+  private direct = false                    // sound comes from the Windows recorder, not from the browser engine
+  private static preferDirect = false       // it was needed once, so it is tried first from then on
   constructor(private s: Session, private id: string, private ev: Events) {}
 
   static async mics() { try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId) } catch { return [] } }
@@ -55,7 +64,15 @@ export class Recorder {
   }
   private async openMic(deviceId?: string) {
     // Echo cancellation and noise suppression are tuned for one near speaker and can erase people across a table.
-    this.stream = await this.openAny(deviceId)
+    this.direct = false
+    if (Recorder.preferDirect && (await this.openDirect(deviceId)).ok) return
+    try { this.stream = await this.openAny(deviceId) } catch (e: any) {
+      if (e?.name !== 'NotReadableError' && e?.name !== 'AbortError') throw e
+      const r = await this.openDirect(deviceId)
+      if (!r.ok) throw Object.assign(e instanceof Error ? e : new Error(String(e)), { log: r.log })
+      Recorder.preferDirect = true
+      return
+    }
     this.ctx = new AudioContext({ latencyHint: 'playback' })
     await this.ctx.audioWorklet.addModule(new URL('recorder-worklet.js', document.baseURI).href)
     if (this.ctx.state !== 'running') await this.ctx.resume()
@@ -68,6 +85,20 @@ export class Recorder {
     tr.onmute = () => { if (this.state === 'recording') this.interrupt('Another app or a call took the microphone.') }
     tr.onunmute = () => { if (this.state === 'interrupted') void this.recover() }
     this.ctx.onstatechange = () => { if ((this.ctx?.state as string) === 'interrupted') this.interrupt('The system paused the microphone.'); else if (this.ctx?.state === 'running' && this.state === 'interrupted') void this.recover() }
+  }
+  /** Windows only: a small program beside the app opens the microphone through Windows itself. */
+  private async openDirect(deviceId?: string): Promise<{ ok: boolean; log: string }> {
+    const d = desk()
+    if (!d?.micOpen || d.platform !== 'win32') return { ok: false, log: '' }
+    const label = deviceId ? (await Recorder.mics()).find(x => x.deviceId === deviceId)?.label ?? '' : ''
+    const r = await d.micOpen(label.replace(/^(Default|Communications) - /, ''), (b: Uint8Array) => {
+      if (!this.direct || this.state !== 'recording') return
+      const pcm = new Int16Array(b.slice().buffer); if (!pcm.length) return
+      let q = 0, peak = 0; for (const v of pcm) { q += v * v; const a = Math.abs(v); if (a > peak) peak = a }
+      this.take({ pcm, rms: Math.sqrt(q / pcm.length) / 32768, peak: peak / 32768 })
+    }, () => { if (this.direct) this.interrupt('The microphone was disconnected.') })
+    this.direct = r.ok
+    return r
   }
   /** Some Windows sound drivers refuse one mode or one entry of the device list and accept another, so every combination is tried. */
   private async openAny(deviceId?: string): Promise<MediaStream> {
@@ -129,7 +160,8 @@ export class Recorder {
   private async recover() {
     try {
       const live = this.stream?.getAudioTracks()[0]
-      if (!live || live.readyState === 'ended') { this.node?.disconnect(); await this.ctx?.close().catch(() => {}); await this.openMic() } else await this.ctx?.resume()
+      if (this.direct) await this.openMic()
+      else if (!live || live.readyState === 'ended') { this.node?.disconnect(); await this.ctx?.close().catch(() => {}); await this.openMic() } else await this.ctx?.resume()
       const ms = Date.now() - this.gapFrom, at = this.samples / RATE, why = this.why
       this.set('recording'); this.ev.warn(null)
       await this.s.updateMeeting(this.id, m => { m.audio.gaps.push({ at, ms, why }) }, true)
@@ -139,7 +171,7 @@ export class Recorder {
   // If audio stops arriving without any event (seen on phones), say so instead of showing a running clock.
   private dog?: any
   private watch() { let last = -1; this.dog = setInterval(() => { if (this.state === 'recording') { if (last === this.samples) this.interrupt('Sound stopped arriving from the microphone.'); last = this.samples } }, 4000) }
-  private vis = () => { if (!document.hidden) { void this.wake(); if (this.state === 'recording' && this.ctx?.state !== 'running') this.interrupt('Recording stopped while the app was in the background.') } }
+  private vis = () => { if (!document.hidden) { void this.wake(); if (this.state === 'recording' && !this.direct && this.ctx?.state !== 'running') this.interrupt('Recording stopped while the app was in the background.') } }
   private async wake() { try { this.lock = await (navigator as any).wakeLock?.request('screen') } catch { /* not available */ } }
 
   async stop() {
@@ -153,5 +185,5 @@ export class Recorder {
     await this.writes
     await this.s.updateMeeting(this.id, m => { m.audio.samples = this.samples; m.audio.chunks = this.n })
   }
-  private release() { this.stream?.getTracks().forEach(t => { t.onended = t.onmute = null; t.stop() }); void this.ctx?.close().catch(() => {}); this.ctx = undefined; void this.lock?.release?.().catch(() => {}) }
+  private release() { if (this.direct) { this.direct = false; void desk()?.micClose?.() } this.stream?.getTracks().forEach(t => { t.onended = t.onmute = null; t.stop() }); void this.ctx?.close().catch(() => {}); this.ctx = undefined; void this.lock?.release?.().catch(() => {}) }
 }

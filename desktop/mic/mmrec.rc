@@ -1,0 +1,13 @@
+1 VERSIONINFO
+FILEVERSION 1,1,1,0
+PRODUCTVERSION 1,1,1,0
+BEGIN
+ BLOCK "StringFileInfo" BEGIN BLOCK "040904B0" BEGIN
+  VALUE "CompanyName", "Qadri Group"
+  VALUE "FileDescription", "Meeting Minutes AI microphone recorder"
+  VALUE "FileVersion", "1.1.1"
+  VALUE "ProductName", "Meeting Minutes AI"
+  VALUE "LegalCopyright", "Junaid Shahzad, Qadri Group"
+ END END
+ BLOCK "VarFileInfo" BEGIN VALUE "Translation", 0x0409, 1200 END
+END
