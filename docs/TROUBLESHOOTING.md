@@ -25,3 +25,5 @@
 **The web app does not update.** Close every window of the app and open it again.
 
 **Safari removed the data.** Safari may clear sites that are not used for some weeks. The Home Screen app is not affected in the same way, but keep backups.
+
+**Windows refuses the microphone, codes such as `0x80070057` and `0x0000000B`.** An antivirus with microphone protection is the most likely cause; Kaspersky by default lets only trusted programs listen. Allow `Meeting Minutes AI.exe` and `resources\mmrec.exe` there, then restart the app. On a company computer ask IT. Until then, record with the Windows Sound Recorder and choose **Use an existing audio file** on the meeting's recording page.

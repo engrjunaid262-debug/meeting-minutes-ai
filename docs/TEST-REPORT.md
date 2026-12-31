@@ -37,13 +37,18 @@ Tests ran on a Linux computer with 4 processor cores, in Chromium 1243 and in th
 - **Wrong language selected:** if people speak a language that was not chosen, the text is nonsense. Most such sentences are marked, not all. Check the two languages before recording.
 - The small language model wrote summaries that nobody had said, so it is no longer used for summaries. The larger model's summaries pass through checks, but these cannot catch every wrong wording. Review before approval.
 
+## Tested on real Windows machines (GitHub, Windows Server)
+
+`.github/workflows/windows-check.yml` runs on every new setup file: checksum, silent install, start, account, model download, Urdu set, a recording with Urdu and English, reminder schedule, installing over the top with data kept, and uninstall. A second job records through a virtual microphone in the usual way, with the direct recorder (`mmrec.exe`), and from an audio file. Both passed for version 1.1.2.
+
 ## Not tested
 
 | Item | Why |
 |---|---|
-| Windows installer: installing, starting, microphone, uninstalling | No Windows computer here. The package contents were checked |
-| Windows reminders with the app closed | Needs Windows |
-| iPhone Home Screen app: installation, recording, memory use, speed | No iPhone here, and no HTTPS address yet |
+| Recording beside an antivirus that guards the microphone | The Windows test machines have no such program. The app's message was checked with the reported codes in a simulation |
+| The microphone of a real laptop | The Windows test used a virtual microphone |
+| A reminder appearing on Windows while the app is closed | Windows accepted the schedule; the appearance was not watched |
+| iPhone Home Screen app: installation, recording, memory use, speed | No iPhone here, and so only phone-size tests in Chromium were run |
 | Native iPhone app | The Xcode project was generated but not compiled. That needs a Mac |
 | Meetings longer than 20 minutes, and a long live recording | Not run |
 | Graphics acceleration | No graphics processor here |
