@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Recorder, micCodes } from '../src/core/recorder'
+import { Recorder, looksBlocked, micCodes } from '../src/core/recorder'
 const err = (n: string) => Object.assign(new Error('Could not start audio source'), { name: n })
 function setup(open: any, name = 'NotReadableError') {
   const g = globalThis as any, audio: Int16Array[] = [], meeting = { audio: { samples: 0, chunks: 0, gaps: [] as any[] } }, st: string[] = []
@@ -25,8 +25,19 @@ describe('Direct Windows recording', () => {
   it('explains a refusal with the Windows code', async () => {
     const log = 'no\twasapi\t0x80070005\tMic\nno\twasapi-raw\t0x80070005\tMic\nno\twavein\t0x00000001\tMic\n'
     expect(micCodes(log)).toBe('wasapi 0x80070005, wasapi-raw 0x80070005, wavein 0x00000001')
-    await expect(setup({ ok: false, log }).r.start()).rejects.toThrow(/Let desktop apps access.*0x80070005/)
     await expect(setup({ ok: false, log: 'no\twasapi\t0x88890008\tMic\n' }).r.start()).rejects.toThrow(/Direct recording: wasapi 0x88890008/)
+  })
+  it('recognises a block by a security program, as reported from a real computer', async () => {
+    const log = 'no\twasapi\t0x80070057\tMic\nno\twasapi-raw\t0x80070057\tMic\nno\twavein\t0x0000000B\tMic\n', t = setup({ ok: false, log })
+    ;(globalThis as any).mmaiDesktop.micBlockers = async () => ({ names: ['Kaspersky'], programs: ['C:\\a.exe', 'C:\\mmrec.exe'] })
+    const e: any = await t.r.start().catch(x => x)
+    expect(e.message).toMatch(/^Kaspersky is most likely blocking/); expect(e.blocked.codes).toBe('wasapi 0x80070057, wasapi-raw 0x80070057, wavein 0x0000000B')
+    expect(looksBlocked('wasapi 0x8889000A')).toBe(false)
+  })
+  it('warns when only pure silence arrives', async () => {
+    const w: any[] = [], t = setup({ ok: true, log: '' }); (t.r as any).ev.warn = (x: any) => w.push(x)
+    await t.r.start(); (t.r as any).take({ pcm: new Int16Array(81000), rms: 0, peak: 0 }); t.data(10); await t.r.stop()
+    expect(w[0]).toMatch(/Only silence/); expect(w).toContain(null)
   })
   it('is not used when the person refused access', async () => { const t = setup({ ok: true, log: '' }, 'NotAllowedError'); await expect(t.r.start()).rejects.toThrow() })
 })

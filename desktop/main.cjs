@@ -100,6 +100,18 @@ ipcMain.handle('mic-open', (e, label) => {
   })
 })
 app.on('before-quit', micStop)
+/** After a refusal only: the names of the installed antivirus programs, so that the app can show the right steps. They stay on this computer. */
+ipcMain.handle('mic-blockers', e => {
+  const programs = [process.execPath, MMREC]
+  if (!mine(e) || process.platform !== 'win32') return { names: [], programs }
+  return new Promise(ok => {
+    const p = spawn(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32\\WindowsPowerShell\\v1.0\\powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', '(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction SilentlyContinue).displayName'], { windowsHide: true })
+    let out = ''; const t = setTimeout(() => p.kill(), 12000)
+    p.stdout.on('data', d => { out += d }); p.on('error', () => ok({ names: [], programs }))
+    p.on('close', () => { clearTimeout(t); ok({ names: [...new Set(out.split(/\r?\n/).map(x => x.trim().slice(0, 80)).filter(x => x && !/defender/i.test(x)))], programs }) })
+  })
+})
+ipcMain.handle('sound-recorder', e => { if (mine(e) && process.platform === 'win32') spawn('explorer.exe', ['shell:AppsFolder\\Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe!App'], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref() })
 ipcMain.handle('mic-status', () => (process.platform === 'win32' ? systemPreferences.getMediaAccessStatus('microphone') : 'unknown'))
 ipcMain.handle('mic-settings', () => (process.platform === 'win32' ? shell.openExternal('ms-settings:privacy-microphone') : undefined))
 ipcMain.handle('schedule', (e, group, jobs) => {

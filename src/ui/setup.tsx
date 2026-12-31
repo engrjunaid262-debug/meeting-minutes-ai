@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { blankInfo } from '../core/vault'
 import { missingPacks, packsFor, states, type Pack } from '../core/models'
-import { Recorder, storage } from '../core/recorder'
+import { type Blocked, Recorder, storage } from '../core/recorder'
 import { importAudio } from '../core/import-audio'
 import { uid, type AgendaItem, type Meeting, type MeetingInfo, type Participant } from '../core/types'
 import { clock, speakerLabel } from '../core/notes'
@@ -77,7 +77,7 @@ export function Record({ id }: { id: string }) {
   const { s, prefs, toast, ask } = useApp(), L = useLive()
   const mine = L.meeting?.id === id && live.recording()
   const { data: m, error } = useLoad(() => s.meeting(id), [id])
-  const [mics, setMics] = useState<MediaDeviceInfo[]>([]), [mic, setMic] = useState(''), [free, setFree] = useState<number | null>(null), [liveText, setLive] = useState(prefs.live), box = useRef<HTMLDivElement>(null), [micBad, setMicBad] = useState('')
+  const [mics, setMics] = useState<MediaDeviceInfo[]>([]), [mic, setMic] = useState(''), [free, setFree] = useState<number | null>(null), [liveText, setLive] = useState(prefs.live), box = useRef<HTMLDivElement>(null), [micBad, setMicBad] = useState(''), [blocked, setBlocked] = useState<Blocked | null>(null)
   useEffect(() => { void Recorder.mics().then(setMics); void storage().then(x => setFree(x?.free ?? null)) }, [mine])
   useEffect(() => { const b = box.current; if (b && b.scrollHeight - b.scrollTop - b.clientHeight < 160) b.scrollTop = b.scrollHeight }, [L.segs.length])
   if (!m) return <Loading error={error} />
@@ -85,8 +85,8 @@ export function Record({ id }: { id: string }) {
   const langs = [m.info.lang1, m.info.lang2]
   const start = async () => {
     if (mins !== null && mins < 10 && !(await ask({ title: 'Storage is almost full', text: `There is room for about ${mins} minutes of recording. Free some space for a longer meeting.`, ok: 'Record anyway' }))) return
-    setMicBad('')
-    try { await live.start(s, m, { mic: mic || undefined, liveText }) } catch (e: any) { setMicBad(e.message); throw e }
+    setMicBad(''); setBlocked(null)
+    try { await live.start(s, m, { mic: mic || undefined, liveText }) } catch (e: any) { if (e.blocked) { setBlocked(e.blocked); return } setMicBad(e.message); throw e }
   }
   const stop = async () => { if (!(await ask({ title: 'Finish this meeting?', text: 'Recording stops and the transcript, notes and minutes are prepared.', ok: 'Stop recording', danger: true }))) return; await live.stop(s); go(`meeting/${id}`); void live.process(s, id) }
   const st = mine ? L.mic : 'idle', state: Record<string, string> = { idle: 'Ready to record', starting: 'Starting the microphone', recording: 'Listening', paused: 'Paused', interrupted: 'Interrupted, not recording' }
@@ -100,6 +100,7 @@ export function Record({ id }: { id: string }) {
         {st === 'recording' ? <Btn icon="pause" onClick={() => live.pause()}>Pause</Btn> : <Do icon="play" disabled={st === 'starting'} run={async () => { await live.resume() }}>Resume</Do>}<Do kind="record" icon="stop" disabled={st === 'starting'} run={stop}>Stop</Do></>}</div>
       <div class="recfacts">{mine ? <><span>Saved every 5 seconds</span>{L.info && L.info.spk >= 0 && <span>Now speaking: {speakerLabel(m, L.info.spk)}</span>}{L.info && L.info.behind > 20 && st !== 'paused' && <span>Transcript is {Math.round(L.info.behind)} s behind</span>}</> : mins !== null && <span>Room for about {mins > 6000 ? 'more than 100 hours' : mins > 180 ? `${Math.floor(mins / 60)} hours` : `${mins} minutes`} of recording</span>}</div></div>
     {mine && L.warn && <Note kind="bad">{L.warn}</Note>}
+    {!mine && blocked && <BlockedNote b={blocked} />}
     {!mine && micBad && <><Note kind="bad">{micBad}</Note>{(globalThis as any).mmaiDesktop?.micSettings && <Btn icon="mic" onClick={() => void (globalThis as any).mmaiDesktop.micSettings()}>Open Windows microphone settings</Btn>}</>}
     {!mine && <Card title="Before you start"><div class="form duo"><Field label="Microphone"><select value={mic} onChange={e => setMic(e.currentTarget.value)}><option value="">Default microphone</option>{mics.filter(d => d.deviceId !== 'default' && d.label).map(d => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}</select></Field>
       <label class="check"><input type="checkbox" checked={liveText} onChange={e => setLive(e.currentTarget.checked)} /><span>Show the transcript during the meeting. Turn this off to save battery; the full transcript is made afterwards.</span></label></div>
@@ -112,4 +113,25 @@ export function Record({ id }: { id: string }) {
       {L.segs.some(x => x.rough && !x.text) && <p class="sub">Urdu is shown here as a quick draft. The better translation is made after you stop.</p>}
       <div class="livebox" ref={box} aria-live="off">{L.segs.slice(-60).map(x => <div key={x.id} class={`seg ${x.uncertain ? 'unsure' : ''}`}><span class="sub">{clock(x.start)}</span><div><div class="sp">{speakerLabel(m, x.spk)} <Tag>{langName(x.lang)}</Tag></div><div class="tx">{x.text || x.rough || 'Translating…'}</div></div></div>)}{!L.segs.length && !L.engine && !L.engineError && <p class="sub">{liveText ? 'Text appears a few seconds after people speak.' : 'The live transcript is off. The full transcript is made after the meeting.'}</p>}</div></Card>}
   </div></div>
+}
+
+/** The microphone is refused by a security program. Only the person can allow it, so say exactly where. */
+function BlockedNote({ b }: { b: Blocked }) {
+  const { toast } = useApp(), who = b.names.join(', '), d = (globalThis as any).mmaiDesktop
+  const kasp = /kaspersky/i.test(who), eset = /eset/i.test(who), bit = /bitdefender/i.test(who)
+  const it = `Please allow microphone access for the program "Meeting Minutes AI" on my computer${who ? ` in ${who}` : ''}.\n${kasp ? 'In Kaspersky Endpoint Security it must be in the Trusted group, or have the right to access sound recording devices (Host Intrusion Prevention).\n' : ''}Programs:\n${b.programs.join('\n')}\nWindows answers: ${b.codes}`
+  return <Card title={who ? `${who} is most likely blocking the microphone` : 'A security program is most likely blocking the microphone'}><div class="stack" data-test="blocked">
+    <p>Windows refuses the microphone to this app in the way that is typical for antivirus protection. The antivirus has to allow it once.</p>
+    <ol class="steps">
+      {kasp ? <><li>Open Kaspersky, then <b>Security</b>, <b>Intrusion Prevention</b>, <b>Manage applications</b>.</li><li>Double-click <b>Meeting Minutes AI</b> and open the <b>Rights</b> tab.</li><li>Go to <b>Operating system modification</b>, <b>Suspicious modifications in the operating system</b>, <b>Access sound recording devices</b>. Choose <b>Allow</b>, then <b>Save</b>.</li><li>Do the same for <b>mmrec.exe</b> if it is in the list.</li></>
+        : eset ? <><li>Open ESET, then <b>Advanced setup</b>, <b>Protections</b>, <b>Device control</b>, <b>Microphone Monitor</b>.</li><li>Open the rules and allow the two programs below.</li></>
+        : bit ? <><li>Open Bitdefender, then <b>Privacy</b>, <b>Video &amp; Audio Protection</b>, <b>Settings</b>, <b>Audio Protection</b>.</li><li>Press <b>Add application</b>, choose the two programs below and allow them.</li></>
+        : <><li>Open your antivirus and find its microphone, privacy or application control settings.</li><li>Allow the two programs below, or add them to the trusted programs.</li></>}
+      <li>Close this app, open it again and press <b>Start Recording</b>.</li></ol>
+    <p class="sub" style="word-break:break-all">{b.programs.map(x => <div key={x}>{x}</div>)}</p>
+    <p>On a company computer these settings may be locked. Send the request to your IT department:</p>
+    <div class="row"><Do run={async () => { await navigator.clipboard.writeText(it); toast('Copied. Paste it into a message to IT.') }}>Copy the request for IT</Do></div>
+    <p><b>To record today:</b> use the Windows Sound Recorder, which antivirus programs normally allow. Save the recording, then choose <b>Use an existing audio file</b> below. The transcript and minutes are made in the same way.</p>
+    {d?.soundRecorder && <div class="row"><Btn icon="mic" onClick={() => void d.soundRecorder()}>Open Windows Sound Recorder</Btn></div>}
+    <p class="sub">Windows codes: {b.codes}</p></div></Card>
 }

@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('mmaiDesktop', {
     ipcRenderer.on('mic-data', (_e, b) => data(b)); ipcRenderer.on('mic-end', (_e, l) => end(l))
     return ipcRenderer.invoke('mic-open', label)
   },
+  micBlockers: () => ipcRenderer.invoke('mic-blockers'), soundRecorder: () => ipcRenderer.invoke('sound-recorder'),
   micClose: () => ipcRenderer.invoke('mic-stop'),
   modelStored: id => ipcRenderer.invoke('model-stored', id),
 })
